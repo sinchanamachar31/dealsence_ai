@@ -24,13 +24,6 @@ const iconPaths = {
       <path d="M12 8v8m-4-4h8" />
     </>
   ),
-  instagram: (
-    <>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.8" r=".7" fill="currentColor" stroke="none" />
-    </>
-  ),
   sparkle: (
     <>
       <path d="M12 2.8 14.2 9l6.3 2.4-6.3 2.2-2.2 6.4-2.3-6.4-6.2-2.2L9.7 9z" />

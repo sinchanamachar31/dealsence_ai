@@ -53,6 +53,7 @@ app.add_middleware(
 )
 
 
+
 # Static files directory.
 settings.static_dir.mkdir(parents=True, exist_ok=True)
 

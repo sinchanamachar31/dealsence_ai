@@ -2,15 +2,21 @@
 .venv/
 __pycache__/
 *.pyc
+
 node_modules/
 frontend/node_modules/
 frontend/build/
+
 .env
 *.log
+
 # Local database files
 *.db
+*.db-*
 *.sqlite
+*.sqlite-*
 *.sqlite3
+*.sqlite3-*
 
 # Python virtual environments
 .venv314_backup/

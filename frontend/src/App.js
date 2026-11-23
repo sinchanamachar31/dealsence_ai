@@ -312,7 +312,7 @@ function App() {
       <header className="sim-topbar">
         <button className="sim-brand" onClick={showHome} aria-label="Go to home feed">
           <span className="sim-brand-mark">◎</span>
-          <span>Instagram</span>
+          <span>DealSense Creator Hub</span>
         </button>
 
         <nav className="sim-primary-nav" aria-label="Main navigation">
