@@ -1,0 +1,206 @@
+{
+  "benchmark_type": "PHASE5_ENGINE_AND_API_PERFORMANCE_AUDIT",
+  "dataset_candidate_pool": 1200,
+  "engine_init_ms": 68.54,
+  "engine_recommendation_benchmark": {
+    "total_requests": 45,
+    "unique_products": 15,
+    "rounds_per_product": 3,
+    "latency_ms": {
+      "average_ms": 76.3,
+      "median_p50_ms": 70.59,
+      "percentile_95_p95_ms": 113.54,
+      "min_ms": 48.15,
+      "max_ms": 164.44
+    },
+    "throughput_req_per_sec": 13.1,
+    "error_count": 0,
+    "error_rate_pct": 0.0,
+    "per_product_summary": [
+      {
+        "product_id": "eval_prod_01",
+        "product_category": "Technology & Gadgets",
+        "marketing_budget": 45000.0,
+        "avg_ms": 89.57,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_02",
+        "product_category": "Beauty & Skincare",
+        "marketing_budget": 25000.0,
+        "avg_ms": 78.61,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_03",
+        "product_category": "Fitness & Health",
+        "marketing_budget": 40000.0,
+        "avg_ms": 68.59,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_04",
+        "product_category": "Fashion & Lifestyle",
+        "marketing_budget": 30000.0,
+        "avg_ms": 70.41,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_05",
+        "product_category": "Food & Culinary",
+        "marketing_budget": 18000.0,
+        "avg_ms": 69.88,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_06",
+        "product_category": "Travel & Adventure",
+        "marketing_budget": 55000.0,
+        "avg_ms": 67.34,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_07",
+        "product_category": "Finance & Investing",
+        "marketing_budget": 50000.0,
+        "avg_ms": 73.09,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_08",
+        "product_category": "Gaming & Esports",
+        "marketing_budget": 75000.0,
+        "avg_ms": 78.51,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_09",
+        "product_category": "Parenting & Family",
+        "marketing_budget": 22000.0,
+        "avg_ms": 66.19,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_10",
+        "product_category": "Home & Interior",
+        "marketing_budget": 35000.0,
+        "avg_ms": 71.6,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_11",
+        "product_category": "Beauty & Skincare",
+        "marketing_budget": 10000.0,
+        "avg_ms": 60.06,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_12",
+        "product_category": "Technology & Gadgets",
+        "marketing_budget": 120000.0,
+        "avg_ms": 75.97,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_13",
+        "product_category": "Fitness & Health",
+        "marketing_budget": 15000.0,
+        "avg_ms": 65.64,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_14",
+        "product_category": "Fashion & Lifestyle",
+        "marketing_budget": 60000.0,
+        "avg_ms": 98.45,
+        "last_returned_count": 10
+      },
+      {
+        "product_id": "eval_prod_15",
+        "product_category": "Food & Culinary",
+        "marketing_budget": 28000.0,
+        "avg_ms": 110.59,
+        "last_returned_count": 10
+      }
+    ]
+  },
+  "api_endpoint_benchmark": {
+    "api_iterations": 15,
+    "total_api_requests": 60,
+    "overall_api_throughput_req_per_sec": 46.64,
+    "recommend_endpoint_throughput_req_per_sec": 12.2,
+    "api_error_count": 0,
+    "endpoints_ms": {
+      "GET /health": {
+        "average_ms": 1.39,
+        "median_p50_ms": 0.98,
+        "percentile_95_p95_ms": 6.91,
+        "min_ms": 0.8,
+        "max_ms": 6.91
+      },
+      "POST /analyze-product": {
+        "average_ms": 1.0,
+        "median_p50_ms": 0.96,
+        "percentile_95_p95_ms": 1.63,
+        "min_ms": 0.69,
+        "max_ms": 1.63
+      },
+      "POST /analyze-influencer": {
+        "average_ms": 1.4,
+        "median_p50_ms": 1.36,
+        "percentile_95_p95_ms": 2.09,
+        "min_ms": 1.05,
+        "max_ms": 2.09
+      },
+      "POST /recommend-influencers": {
+        "average_ms": 81.97,
+        "median_p50_ms": 79.18,
+        "percentile_95_p95_ms": 113.22,
+        "min_ms": 59.47,
+        "max_ms": 113.22
+      }
+    },
+    "http_error_handling": {
+      "missing_product_status": 422,
+      "negative_budget_status": 422,
+      "missing_influencer_compare_status": 404
+    }
+  },
+  "error_handling_audit": {
+    "engine_validation_cases_tested": 5,
+    "engine_validation_cases_passed": 5,
+    "details": [
+      {
+        "case": "non_dict_profile",
+        "handled": true,
+        "message": "Product profile must be a dictionary."
+      },
+      {
+        "case": "missing_product_name",
+        "handled": true,
+        "message": "Product profile must contain a non-empty string field 'product_name'."
+      },
+      {
+        "case": "empty_description",
+        "handled": true,
+        "message": "Product profile must contain a non-empty string field 'product_description'."
+      },
+      {
+        "case": "negative_budget",
+        "handled": true,
+        "message": "'budget' must be a positive number."
+      },
+      {
+        "case": "invalid_tier",
+        "handled": true,
+        "message": "'preferred_tier' must be one of: any, nano, micro, macro, mega."
+      }
+    ]
+  },
+  "memory_usage_mb": {
+    "initial_rss_mb": 198.36,
+    "after_model_and_data_load_rss_mb": 205.22,
+    "final_rss_mb": 209.53,
+    "benchmark_delta_mb": 4.31
+  }
+}

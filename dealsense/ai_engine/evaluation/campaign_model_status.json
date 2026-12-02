@@ -1,0 +1,48 @@
+{
+  "status": "EXPERIMENTAL_HEURISTIC_BASELINE_ACTIVE",
+  "has_real_sales_conversion_labels": false,
+  "has_real_click_tracking_labels": false,
+  "governance_note": "Instagram Graph API restricts private ad-conversion metrics from public datasets. To prevent deceptive claims of false ROI accuracy, DealSense AI provides verified reach/impression ranges and documents the exact schema required for future supervised conversion modeling.",
+  "required_schema_for_supervised_roi": [
+    {
+      "field": "campaign_id",
+      "type": "str",
+      "description": "Unique identifier for historical brand campaign"
+    },
+    {
+      "field": "influencer_id",
+      "type": "str",
+      "description": "Creator identifier"
+    },
+    {
+      "field": "product_price_inr",
+      "type": "float",
+      "description": "Product retail price"
+    },
+    {
+      "field": "total_spend_inr",
+      "type": "float",
+      "description": "Total brand payout"
+    },
+    {
+      "field": "verified_impressions",
+      "type": "int",
+      "description": "Verified post/story impressions"
+    },
+    {
+      "field": "verified_clicks",
+      "type": "int",
+      "description": "Unique clicks on tracking link"
+    },
+    {
+      "field": "verified_conversions",
+      "type": "int",
+      "description": "Purchases tracked via affiliate coupon / pixel"
+    },
+    {
+      "field": "gross_revenue_generated",
+      "type": "float",
+      "description": "Total revenue attributed to campaign"
+    }
+  ]
+}

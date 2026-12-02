@@ -1,0 +1,228 @@
+{
+  "pass": 31,
+  "fail": 3,
+  "warn": 6,
+  "checks": [
+    {
+      "label": "Dataset file loads",
+      "status": "\u2705 PASS",
+      "detail": "1200 records loaded from d:\\dealsense\\ai_engine\\datasets\\processed\\unified_influencers.json"
+    },
+    {
+      "label": "Dataset columns",
+      "status": "\u2705 PASS",
+      "detail": "28 unique columns: ['anomaly_flags', 'audience_age', 'audience_gender_distribution', 'audience_interests', 'audience_location', 'average_comments', 'average_likes', 'average_views', 'bio', 'bio_keywords', 'content_niche', 'content_text', 'data_completeness', 'data_freshness', 'engagement_rate', 'estimated_collaboration_price', 'evidence_confidence_score', 'fake_followers_pct', 'follower_tier', 'followers', 'influencer_id', 'influencer_performance_score', 'instagram_handle', 'missing_fields', 'name', 'platform', 'previous_brand_collaborations', 'verified']"
+    },
+    {
+      "label": "Missing values present",
+      "status": "\u26a0\ufe0f  WARN",
+      "detail": "audience_age=119 | audience_gender_distribution=119 | audience_location=59 | average_views=191 | estimated_collaboration_price=124"
+    },
+    {
+      "label": "Niche distribution",
+      "status": "\u2705 PASS",
+      "detail": "Beauty & Skincare=136 | Fashion & Lifestyle=132 | Finance & Investing=111 | Fitness & Health=100 | Food & Culinary=114 | Gaming & Esports=125 | Home & Interior=119 | Parenting & Family=108 | Technology & Gadgets=123 | Travel & Adventure=132"
+    },
+    {
+      "label": "Tier distribution",
+      "status": "\u2705 PASS",
+      "detail": "unknown=1200"
+    },
+    {
+      "label": "Duplicate handles",
+      "status": "\u2705 PASS",
+      "detail": "0 duplicates"
+    },
+    {
+      "label": "Artifact: score_predictor.joblib",
+      "status": "\u2705 PASS",
+      "detail": "302632 bytes, type=GradientBoostingRegressor"
+    },
+    {
+      "label": "Artifact: scaler.joblib",
+      "status": "\u2705 PASS",
+      "detail": "831 bytes, type=StandardScaler"
+    },
+    {
+      "label": "Artifact: feature_names.joblib",
+      "status": "\u2705 PASS",
+      "detail": "211 bytes, type=list"
+    },
+    {
+      "label": "nlp_vectorizer.joblib in ai_engine/artifacts",
+      "status": "\u26a0\ufe0f  WARN",
+      "detail": "MISSING \u2014 vectorizer is at models/artifacts/ only. SmartMatchingEngine re-fits on every load."
+    },
+    {
+      "label": "nlp_vectorizer.joblib in models/artifacts",
+      "status": "\u2705 PASS",
+      "detail": "144724 bytes"
+    },
+    {
+      "label": "Inference on 5 samples",
+      "status": "\u2705 PASS",
+      "detail": "Predictions: [75.97, 84.31, 78.52, 90.54, 96.26] | In [0,100]: True"
+    },
+    {
+      "label": "Reproduced split (80/20)",
+      "status": "\u2705 PASS",
+      "detail": "Train=960, Test=240"
+    },
+    {
+      "label": "Train RMSE / R\u00b2",
+      "status": "\u2705 PASS",
+      "detail": "RMSE=3.065 | MAE=2.3968 | R\u00b2=0.954"
+    },
+    {
+      "label": "Test RMSE / R\u00b2",
+      "status": "\u2705 PASS",
+      "detail": "RMSE=3.8853 | MAE=3.0524 | R\u00b2=0.9101"
+    },
+    {
+      "label": "Overfitting gap (R\u00b2)",
+      "status": "\u26a0\ufe0f  WARN",
+      "detail": "Gap=0.0438 \u2014 Moderate overfitting on synthetic data."
+    },
+    {
+      "label": "Validation split exists",
+      "status": "\u274c FAIL",
+      "detail": "Only 2-way split (train/test) used. No separate validation set. Overfitting cannot be detected during training without it. Cross-validation also not performed."
+    },
+    {
+      "label": "Handle overlap across splits",
+      "status": "\u2705 PASS",
+      "detail": "Index-based split (not stratified by handle). No influencer appears in both train and test by construction (no duplicates in dataset)."
+    },
+    {
+      "label": "Proxy label leakage",
+      "status": "\u274c FAIL",
+      "detail": "'influencer_performance_score' is COMPUTED from engagement_rate, fake_followers_pct, num_previous_collabs, is_verified, completeness \u2014 the SAME features used in training. The model re-learns its own synthetic formula. R\u00b2=0.94 is NOT evidence of real accuracy. Formula lines: raw_perf_score = er_score + authenticity_score + collab_score + completeness_score + noise | performance_score = round(max(15.0, min(98.5, raw_perf_score)), 2) | \"influencer_performance_score\": performance_score"
+    },
+    {
+      "label": "Cross-validation performed",
+      "status": "\u274c FAIL",
+      "detail": "No k-fold or stratified cross-validation was done during model selection."
+    },
+    {
+      "label": "Test data used during hyperparameter tuning",
+      "status": "\u2705 PASS",
+      "detail": "No grid search or hyperparameter tuning observed in train_influencer_model.py. Test set used only for final evaluation \u2014 acceptable."
+    },
+    {
+      "label": "Corr(engagement_rate, performance_score)",
+      "status": "\u26a0\ufe0f  WARN",
+      "detail": "r=0.703 \u2014 Moderate correlation"
+    },
+    {
+      "label": "SmartMatchingEngine loaded",
+      "status": "\u2705 PASS",
+      "detail": "1200 influencers indexed"
+    },
+    {
+      "label": "Recommendation metrics computed",
+      "status": "\u2705 PASS",
+      "detail": "5/5 products evaluated"
+    },
+    {
+      "label": "Functional: Skincare serum",
+      "status": "\u2705 PASS",
+      "detail": "10 recs | Top-3 niches: ['Beauty & Skincare', 'Beauty & Skincare', 'Beauty & Skincare']"
+    },
+    {
+      "label": "Functional: Gaming laptop",
+      "status": "\u2705 PASS",
+      "detail": "10 recs | Top-3 niches: ['Gaming & Esports', 'Gaming & Esports', 'Gaming & Esports']"
+    },
+    {
+      "label": "Functional: Sports shoes",
+      "status": "\u2705 PASS",
+      "detail": "10 recs | Top-3 niches: ['Fitness & Health', 'Fitness & Health', 'Fitness & Health']"
+    },
+    {
+      "label": "Functional: Fitness supplements",
+      "status": "\u2705 PASS",
+      "detail": "10 recs | Top-3 niches: ['Fitness & Health', 'Fitness & Health', 'Fitness & Health']"
+    },
+    {
+      "label": "Functional: Fashion clothing",
+      "status": "\u2705 PASS",
+      "detail": "10 recs | Top-3 niches: ['Fashion & Lifestyle', 'Fashion & Lifestyle', 'Fashion & Lifestyle']"
+    },
+    {
+      "label": "Edge: very low budget (\u20b92,000)",
+      "status": "\u2705 PASS",
+      "detail": "10 recs | Tiers: ['nano', 'nano', 'nano', 'micro', 'micro']"
+    },
+    {
+      "label": "Edge: high budget (\u20b95,00,000)",
+      "status": "\u2705 PASS",
+      "detail": "10 recs | Tiers: ['mega', 'mega', 'macro', 'micro', 'nano']"
+    },
+    {
+      "label": "Edge: missing audience info",
+      "status": "\u2705 PASS",
+      "detail": "10 recs (graceful degradation)"
+    },
+    {
+      "label": "Edge: invalid input (empty name, negative budget)",
+      "status": "\u26a0\ufe0f  WARN",
+      "detail": "Returned 10 recs without raising exception \u2014 no input validation"
+    },
+    {
+      "label": "Edge: empty influencer dataset",
+      "status": "\u26a0\ufe0f  WARN",
+      "detail": "Exception on empty dataset: empty vocabulary; perhaps the documents only contain stop words"
+    },
+    {
+      "label": "Average latency",
+      "status": "\u2705 PASS",
+      "detail": "37.83 ms"
+    },
+    {
+      "label": "Median (p50) latency",
+      "status": "\u2705 PASS",
+      "detail": "32.07 ms"
+    },
+    {
+      "label": "p95 latency",
+      "status": "\u2705 PASS",
+      "detail": "61.09 ms "
+    },
+    {
+      "label": "Throughput (RPS)",
+      "status": "\u2705 PASS",
+      "detail": "26.43 req/sec over 50 iterations"
+    },
+    {
+      "label": "Memory usage (resident)",
+      "status": "\u2705 PASS",
+      "detail": "Before=181.6MB, After=181.6MB, Delta=0.0MB"
+    },
+    {
+      "label": "API error rate",
+      "status": "\u2705 PASS",
+      "detail": "0.0% (0/50 errors)"
+    }
+  ],
+  "avg_metrics": {
+    "Precision@3": 1.0,
+    "Precision@5": 1.0,
+    "Precision@10": 1.0,
+    "Recall@5": 0.0332713016443305,
+    "NDCG@5": 1.0,
+    "HitRate@5": 1.0,
+    "MRR": 1.0
+  },
+  "perf": {
+    "avg_ms": 37.83138999599032,
+    "median_ms": 32.07355001359247,
+    "p95_ms": 61.08829996082932,
+    "rps": 26.430755557303193,
+    "mem_mb": 181.578125,
+    "err_rate": 0.0
+  },
+  "train_r2": 0.9539674606370788,
+  "test_r2": 0.9101402225281195,
+  "train_rmse": 3.0650156256286962,
+  "test_rmse": 3.8852668127071937
+}

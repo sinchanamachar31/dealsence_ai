@@ -1,0 +1,47 @@
+{
+  "total_records": 1200,
+  "duplicate_influencer_ids": [],
+  "duplicate_instagram_handles": [],
+  "records_with_issues_count": 0,
+  "records_with_issues": {},
+  "data_source_type_distribution": {
+    "SYNTHETIC": 1200
+  },
+  "price_is_estimated_true_count": 124,
+  "price_is_estimated_false_count": 1076,
+  "legacy_collaboration_price_zero_warnings": 0,
+  "er_relative_divergence_gt5pct_count": 0,
+  "optional_missing_field_counts": {
+    "audience_age": 119,
+    "audience_gender_distribution": 119,
+    "average_views": 191,
+    "audience_location": 59,
+    "average_likes": 0,
+    "average_comments": 0
+  },
+  "niche_distribution": {
+    "Fashion & Lifestyle": 132,
+    "Home & Interior": 119,
+    "Parenting & Family": 108,
+    "Food & Culinary": 114,
+    "Gaming & Esports": 125,
+    "Fitness & Health": 100,
+    "Travel & Adventure": 132,
+    "Beauty & Skincare": 136,
+    "Technology & Gadgets": 123,
+    "Finance & Investing": 111
+  },
+  "tier_distribution": {
+    "nano": 286,
+    "micro": 623,
+    "mega": 64,
+    "macro": 227
+  },
+  "unique_niches": 10,
+  "dataset_synchronization": {
+    "canonical_exists": true,
+    "legacy_mirror_exists": true,
+    "datasets_processed_copy_exists": false,
+    "canonical_and_legacy_mirror_in_sync": true
+  }
+}

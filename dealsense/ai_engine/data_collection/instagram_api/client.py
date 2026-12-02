@@ -1,0 +1,29 @@
+'''instagram_api/client.py
+
+Low‑level HTTP client for the Instagram Graph API.
+
+Features:
+- Automatic inclusion of the access token from ``config.py``.
+- Simple ``GET`` helper that returns parsed JSON.
+- Handles pagination via ``after`` cursor.
+- Detects rate‑limit headers (``X-RateLimit-Remaining`` and ``Retry-After``) and backs off accordingly.
+- Retries transient network errors (connection errors, 5xx) up to three times with exponential back‑off.
+- Logs each request/response pair in JSON format to ``logs/instagram_api.log``.
+
+The client is deliberately lightweight – it does **not** attempt OAuth flows; the caller must provide a valid long‑lived ``INSTAGRAM_ACCESS_TOKEN``.
+'''\n\nimport time\nimport json\nimport logging\nfrom typing import Any, Dict, Optional\n\nimport requests\n\nfrom . import config\n\n# ---------------------------------------------------------------------------\n# Logging configuration (writes to the repository ``logs`` folder).\n# ---------------------------------------------------------------------------\nlogger = logging.getLogger("instagram_api_client")\nif not logger.handlers:\n    logger.setLevel(logging.INFO)\n    handler = logging.FileHandler("logs/instagram_api.log")\n    formatter = logging.Formatter('{"timestamp":"%(asctime)s","level":"%(levelname)s","msg":%(message)s}')\n    handler.setFormatter(formatter)\n    logger.addHandler(handler)\n\n# ---------------------------------------------------------------------------\n# Helper functions\n# ---------------------------------------------------------------------------\ndef _log_request(url: str, params: Dict[str, Any]) -> None:\n    logger.info(json.dumps({"type": "request", "url": url, "params": params}))\n\ndef _log_response(url: str, status: int, data: Any, headers: Dict[str, Any]) -> None:\n    logger.info(json.dumps({"type": "response", "url": url, "status": status, "data": data, "headers": dict(headers)}))\n\ndef _handle_rate_limit(headers: Dict[str, Any]) -> None:\n    # Instagram may return ``X-RateLimit-Remaining`` and ``Retry-After``.
+    remaining = headers.get("X-RateLimit-Remaining")\n    if remaining is not None and int(remaining) <= 0:\n        retry_after = int(headers.get("Retry-After", "60"))\n        logger.warning(f"Rate limit exceeded – sleeping for {retry_after}s")\n        time.sleep(retry_after)\n\ndef _request_get(endpoint: str, params: Optional[Dict[str, Any]] = None, retries: int = 3) -> Dict[str, Any]:\n    """Send a GET request to the Instagram Graph API.
+\n    Args:\n        endpoint: Path relative to the base Graph URL (e.g. ``/me``).\n        params: Additional query parameters (will be merged with the access token).\n        retries: Number of retry attempts for transient errors.
+\n    Returns:\n        Parsed JSON response.
+\n    Raises:\n        requests.HTTPError for non‑2xx responses after retries.
+    """\n    url = f"{config.GRAPH_API_BASE}{endpoint}"\n    query = {"access_token": config.INSTAGRAM_ACCESS_TOKEN}\n    if params:
+        query.update(params)\n    attempt = 0\n    while attempt <= retries:\n        _log_request(url, query)\n        try:\n            resp = requests.get(url, params=query, timeout=10)\n            _log_response(url, resp.status_code, resp.text, resp.headers)\n            _handle_rate_limit(resp.headers)\n            resp.raise_for_status()\n            return resp.json()\n        except (requests.ConnectionError, requests.Timeout) as e:\n            logger.warning(f"Transient network error on {url}: {e} (attempt {attempt + 1}/{retries})")\n            if attempt == retries:\n                raise\n            backoff = 2 ** attempt\n            time.sleep(backoff)\n            attempt += 1\n        except requests.HTTPError as http_err:\n            # For HTTP 5xx we retry, for 4xx we raise immediately (except 429 which is rate‑limit).\n            status = http_err.response.status_code\n            if status >= 500 or status == 429:\n                logger.warning(f"Server error {status} on {url}: retry {attempt + 1}/{retries}")\n                if attempt == retries:
+                    raise\n                backoff = 2 ** attempt\n                time.sleep(backoff)\n                attempt += 1\n                continue\n            else:\n                logger.error(f"Non‑retryable HTTP error {status} on {url}: {http_err}")\n                raise\n    # Should never reach here\n    raise RuntimeError("Exceeded maximum retries for GET request")\n\n# ---------------------------------------------------------------------------\n# Public API – pagination helpers\n# ---------------------------------------------------------------------------\ndef get_paginated(endpoint: str, params: Optional[Dict[str, Any]] = None, limit: Optional[int] = None) -> list[Dict[str, Any]]:\n    """Retrieve all pages for an endpoint that supports ``paging``.
+\n    Args:\n        endpoint: API path (e.g. ``/me/media``).\n        params: Query parameters.
+        limit: Maximum number of total items to return (None = all).
+\n    Returns:\n        A list of result objects.
+    """\n    results: list[Dict[str, Any]] = []\n    next_url: Optional[str] = None\n    while True:\n        if next_url:\n            # When we have a ``next`` URL we ignore ``endpoint``/``params`` and request directly.
+            resp = requests.get(next_url, timeout=10)\n            _log_response(next_url, resp.status_code, resp.text, resp.headers)\n            resp.raise_for_status()\n            data = resp.json()\n        else:
+            data = _request_get(endpoint, params)\n        batch = data.get("data", [])\n        results.extend(batch)\n        if limit is not None and len(results) >= limit:
+            return results[:limit]\n        paging = data.get("paging", {})\n        next_url = paging.get("next")\n        if not next_url:
+            break\n    return results\n"

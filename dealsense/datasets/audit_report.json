@@ -1,0 +1,530 @@
+{
+  "total_records": 1200,
+  "duplicate_influencer_ids": [],
+  "duplicate_instagram_handles": [],
+  "records_with_issues": {
+    "11": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "16": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "31": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "36": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "47": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "49": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "50": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "64": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "86": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "96": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "114": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "116": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "164": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "179": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "199": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "202": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "216": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "221": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "225": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "226": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "241": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "254": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "267": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "278": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "290": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "292": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "305": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "310": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "338": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "340": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "356": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "370": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "371": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "373": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "375": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "376": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "378": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "379": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "380": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "383": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "388": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "398": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "407": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "421": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "424": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "425": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "430": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "439": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "442": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "461": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "464": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "486": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "492": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "493": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "496": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "499": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "507": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "517": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "518": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "519": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "559": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "590": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "595": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "600": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "617": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "620": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "642": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "643": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "649": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "650": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "651": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "658": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "665": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "674": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "690": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "706": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "712": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "718": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "719": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "741": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "760": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "776": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "796": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "812": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "814": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "819": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "823": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "827": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "836": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "850": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "854": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "873": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "884": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "890": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "906": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "922": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "942": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "948": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "955": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "956": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "964": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "974": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "977": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "979": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "984": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "993": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1000": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1007": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1016": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1042": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1044": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1045": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1046": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1057": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1072": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1083": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1086": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1095": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1139": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1145": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1152": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1174": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1178": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ],
+    "1195": [
+      "missing_estimated_collaboration_price",
+      "missing_collaboration_price"
+    ]
+  },
+  "niche_distribution": {
+    "Fashion & Lifestyle": 132,
+    "Home & Interior": 119,
+    "Parenting & Family": 108,
+    "Food & Culinary": 114,
+    "Gaming & Esports": 125,
+    "Fitness & Health": 100,
+    "Travel & Adventure": 132,
+    "Beauty & Skincare": 136,
+    "Technology & Gadgets": 123,
+    "Finance & Investing": 111
+  },
+  "unique_niches": 10,
+  "follower_tier_distribution": {
+    "nano": 286,
+    "micro": 623,
+    "mega": 64,
+    "macro": 227
+  },
+  "engagement_rate_correlations": {
+    "followers": -0.256,
+    "average_likes": -0.145,
+    "average_comments": -0.136,
+    "estimated_collaboration_price": -0.217,
+    "engagement_rate": 0.703
+  },
+  "potential_leakage_features": []
+}

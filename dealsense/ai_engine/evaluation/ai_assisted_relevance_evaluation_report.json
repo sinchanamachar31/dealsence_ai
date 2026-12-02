@@ -1,0 +1,197 @@
+{
+  "evaluation_type": "AI_ASSISTED_OFFLINE_RANKING_EVALUATION",
+  "ranking_scope": "Pooled candidate re-ranking (20 sampled candidates per product out of 1,200)",
+  "products_evaluated": 15,
+  "products_with_relevant_candidates": 15,
+  "products_with_zero_relevant_candidates": 0,
+  "relevance_threshold": 1,
+  "oracle_max_Recall@5_ceiling": 0.6239,
+  "overall_metrics": {
+    "Precision@5": 0.8933,
+    "Precision@10": 0.7267,
+    "Recall@5": 0.5431,
+    "NDCG@5": 0.9205,
+    "NDCG@10": 0.9219
+  },
+  "metric_definitions": {
+    "Precision@K": "Fraction of top-K candidates in product pool with label >= 1",
+    "Recall@5": "Fraction of all label >= 1 pool candidates appearing in top-5 (excludes queries with 0 relevant candidates in pool)",
+    "NDCG@K": "Threshold-independent graded NDCG over {0, 1, 2} labels using gain (2^rel - 1) and full-pool IDCG@K"
+  },
+  "per_product_metrics": [
+    {
+      "product_id": "eval_prod_01",
+      "product_category": "Technology & Gadgets",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 10,
+      "Precision@5": 1.0,
+      "Precision@10": 0.9,
+      "Recall@5": 0.5,
+      "NDCG@5": 1.0,
+      "NDCG@10": 0.9723
+    },
+    {
+      "product_id": "eval_prod_02",
+      "product_category": "Beauty & Skincare",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 8,
+      "Precision@5": 0.8,
+      "Precision@10": 0.6,
+      "Recall@5": 0.5,
+      "NDCG@5": 0.9218,
+      "NDCG@10": 0.879
+    },
+    {
+      "product_id": "eval_prod_03",
+      "product_category": "Fitness & Health",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 10,
+      "Precision@5": 1.0,
+      "Precision@10": 0.9,
+      "Recall@5": 0.5,
+      "NDCG@5": 0.8573,
+      "NDCG@10": 0.9185
+    },
+    {
+      "product_id": "eval_prod_04",
+      "product_category": "Fashion & Lifestyle",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 10,
+      "Precision@5": 1.0,
+      "Precision@10": 0.8,
+      "Recall@5": 0.5,
+      "NDCG@5": 1.0,
+      "NDCG@10": 0.8604
+    },
+    {
+      "product_id": "eval_prod_05",
+      "product_category": "Food & Culinary",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 6,
+      "Precision@5": 0.8,
+      "Precision@10": 0.6,
+      "Recall@5": 0.6667,
+      "NDCG@5": 0.8539,
+      "NDCG@10": 0.9651
+    },
+    {
+      "product_id": "eval_prod_06",
+      "product_category": "Travel & Adventure",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 13,
+      "Precision@5": 1.0,
+      "Precision@10": 0.8,
+      "Recall@5": 0.3846,
+      "NDCG@5": 1.0,
+      "NDCG@10": 0.939
+    },
+    {
+      "product_id": "eval_prod_07",
+      "product_category": "Finance & Investing",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 10,
+      "Precision@5": 1.0,
+      "Precision@10": 0.8,
+      "Recall@5": 0.5,
+      "NDCG@5": 0.8508,
+      "NDCG@10": 0.797
+    },
+    {
+      "product_id": "eval_prod_08",
+      "product_category": "Gaming & Esports",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 11,
+      "Precision@5": 1.0,
+      "Precision@10": 0.9,
+      "Recall@5": 0.4545,
+      "NDCG@5": 1.0,
+      "NDCG@10": 0.9573
+    },
+    {
+      "product_id": "eval_prod_09",
+      "product_category": "Parenting & Family",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 5,
+      "Precision@5": 0.8,
+      "Precision@10": 0.4,
+      "Recall@5": 0.8,
+      "NDCG@5": 0.8688,
+      "NDCG@10": 0.8688
+    },
+    {
+      "product_id": "eval_prod_10",
+      "product_category": "Home & Interior",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 8,
+      "Precision@5": 0.8,
+      "Precision@10": 0.7,
+      "Recall@5": 0.5,
+      "NDCG@5": 0.8908,
+      "NDCG@10": 0.9042
+    },
+    {
+      "product_id": "eval_prod_11",
+      "product_category": "Beauty & Skincare",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 5,
+      "Precision@5": 0.8,
+      "Precision@10": 0.5,
+      "Recall@5": 0.8,
+      "NDCG@5": 0.913,
+      "NDCG@10": 0.9803
+    },
+    {
+      "product_id": "eval_prod_12",
+      "product_category": "Technology & Gadgets",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 11,
+      "Precision@5": 1.0,
+      "Precision@10": 0.9,
+      "Recall@5": 0.4545,
+      "NDCG@5": 1.0,
+      "NDCG@10": 0.9723
+    },
+    {
+      "product_id": "eval_prod_13",
+      "product_category": "Fitness & Health",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 8,
+      "Precision@5": 0.8,
+      "Precision@10": 0.7,
+      "Recall@5": 0.5,
+      "NDCG@5": 0.8304,
+      "NDCG@10": 0.8654
+    },
+    {
+      "product_id": "eval_prod_14",
+      "product_category": "Fashion & Lifestyle",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 5,
+      "Precision@5": 0.8,
+      "Precision@10": 0.5,
+      "Recall@5": 0.8,
+      "NDCG@5": 0.8688,
+      "NDCG@10": 0.9896
+    },
+    {
+      "product_id": "eval_prod_15",
+      "product_category": "Food & Culinary",
+      "candidates_evaluated": 20,
+      "relevant_candidates_total": 14,
+      "Precision@5": 0.8,
+      "Precision@10": 0.9,
+      "Recall@5": 0.2857,
+      "NDCG@5": 0.9521,
+      "NDCG@10": 0.96
+    }
+  ],
+  "governance_note": "Evaluated against AI-assisted labels (ai_assisted_relevance_labels.csv), NOT independent human labels.",
+  "strict_highly_relevant_threshold_2_overall": {
+    "Precision@5_all_15_products": 0.4,
+    "Precision@10_all_15_products": 0.2067,
+    "Recall@5_evaluable_products_only": 0.98,
+    "evaluable_products_with_label_2": 10,
+    "products_with_zero_label_2": 5,
+    "oracle_max_Recall@5_ceiling": 1.0
+  }
+}
