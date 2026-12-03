@@ -7,3 +7,10 @@ frontend/node_modules/
 frontend/build/
 .env
 *.log
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Python virtual environments
+.venv314_backup/

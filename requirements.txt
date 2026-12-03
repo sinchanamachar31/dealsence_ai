@@ -8,12 +8,12 @@ ecdsa==0.19.1
 fastapi==0.116.1
 greenlet==3.2.4
 h11==0.16.0
+httpx
 httptools==0.6.4
 idna==3.10
 npm==0.1.1
 optional-django==0.1.0
 passlib==1.7.4
-psycopg2==2.9.10
 psycopg2-binary==2.9.10
 pyasn1==0.6.1
 pycparser==2.22

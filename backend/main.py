@@ -1,50 +1,103 @@
 from contextlib import asynccontextmanager
-from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from backend.api.sim_routes import router as sim_router
-from backend.api.internal_bridge import router as internal_bridge_router
 from backend.api.enterprise_routes import router as enterprise_router
-from backend.database.core_db import CoreBase, core_engine
-from backend.database.sim_db import Base, engine
+from backend.api.internal_bridge import router as internal_router
+
+from backend.core.config import settings
+from backend.database.sim_db import get_sim_db, init_sim_db
+from backend.database.core_db import (
+    CoreBase,
+    CoreSessionLocal,
+    core_engine,
+)
+
+# Register core database models.
+from backend.models import core_models  # noqa: F401
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+async def lifespan(_app: FastAPI):
+    settings.static_dir.mkdir(parents=True, exist_ok=True)
+
+    # Initialize simulation database.
+    init_sim_db()
+
+    # Initialize core database.
     CoreBase.metadata.create_all(bind=core_engine)
+
     yield
 
 
-app = FastAPI(title="DealSense AI Simulation API", lifespan=lifespan)
+app = FastAPI(
+    title="DealSense AI Backend",
+    version="1.0.0",
+    lifespan=lifespan,
+)
 
+
+# CORS configuration for React frontend.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "*",
-    ],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+# Static files directory.
+settings.static_dir.mkdir(parents=True, exist_ok=True)
 
 app.mount(
     "/static",
-    StaticFiles(directory=str(Path(__file__).resolve().parent / "static")),
+    StaticFiles(directory=str(settings.static_dir)),
     name="static",
 )
 
+
+# Register API routers.
 app.include_router(sim_router)
-app.include_router(internal_bridge_router)
 app.include_router(enterprise_router)
+app.include_router(internal_router)
 
 
 @app.get("/")
 def health_check():
-    return {"status": "ok", "service": "DealSense AI Simulation Backend"}
+    return {
+        "status": "ok",
+        "service": "DealSense AI Backend",
+    }
+
+
+@app.get("/health")
+def readiness_check(
+    sim_db: Session = Depends(get_sim_db),
+):
+    core_db = CoreSessionLocal()
+
+    try:
+        sim_db.execute(text("SELECT 1"))
+        core_db.execute(text("SELECT 1"))
+
+        return {
+            "status": "ok",
+            "simulation_database": "connected",
+            "core_database": "connected",
+        }
+
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="One or more database connections failed.",
+        ) from exc
+
+    finally:
+        core_db.close()
