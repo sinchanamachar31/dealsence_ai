@@ -1,0 +1,71 @@
+{
+  "evaluation_type": "OFFLINE_RANKING_BENCHMARK",
+  "scenarios_evaluated": 5,
+  "overall_benchmark_metrics": {
+    "Precision@3": 1.0,
+    "Precision@5": 1.0,
+    "Precision@10": 1.0,
+    "Recall@3": 0.0246,
+    "Recall@5": 0.0411,
+    "Recall@10": 0.0821,
+    "NDCG@3": 1.0,
+    "NDCG@5": 1.0,
+    "NDCG@10": 1.0,
+    "HitRate@3": 1.0,
+    "HitRate@5": 1.0,
+    "HitRate@10": 1.0,
+    "Mean_Reciprocal_Rank_MRR": 1.0
+  },
+  "scenario_details": [
+    {
+      "scenario": "Smartwatch Tech Product",
+      "target_niche": "Technology & Gadgets",
+      "precision_at_3": 1.0,
+      "precision_at_5": 1.0,
+      "precision_at_10": 1.0,
+      "ndcg_at_10": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "scenario": "Skincare Radiance Serum",
+      "target_niche": "Beauty & Skincare",
+      "precision_at_3": 1.0,
+      "precision_at_5": 1.0,
+      "precision_at_10": 1.0,
+      "ndcg_at_10": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "scenario": "Mechanical Gaming Keyboard",
+      "target_niche": "Gaming & Esports",
+      "precision_at_3": 1.0,
+      "precision_at_5": 1.0,
+      "precision_at_10": 1.0,
+      "ndcg_at_10": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "scenario": "Athletic Whey Protein",
+      "target_niche": "Fitness & Health",
+      "precision_at_3": 1.0,
+      "precision_at_5": 1.0,
+      "precision_at_10": 1.0,
+      "ndcg_at_10": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "scenario": "Streetwear Oversized Hoodie",
+      "target_niche": "Fashion & Lifestyle",
+      "precision_at_3": 1.0,
+      "precision_at_5": 1.0,
+      "precision_at_10": 1.0,
+      "ndcg_at_10": 1.0,
+      "reciprocal_rank": 1.0
+    }
+  ],
+  "evaluation_notes": [
+    "Evaluated against defined test scenarios covering 5 diverse product categories.",
+    "Relevance was defined by category-to-niche ground truth correspondence.",
+    "Results reflect reproducible matching on the standardized 1,200 creator dataset."
+  ]
+}

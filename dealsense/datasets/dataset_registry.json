@@ -1,0 +1,40 @@
+{
+  "datasets": [
+    {
+      "name": "synthetic_influencers_v1",
+      "type": "SYNTHETIC",
+      "location": "datasets/synthetic/influencer_synthetic_v1_seed42.json",
+      "record_count": 1200,
+      "fields": ["influencer_id","instagram_handle","name","platform","content_niche","bio","bio_keywords","content_text","followers","follower_tier","engagement_rate","average_likes","average_comments","average_views","audience_age","audience_gender_distribution","audience_interests","data_source_type"],
+      "license": "MIT",
+      "description": "Generated synthetic influencer profiles for development and testing."
+    },
+    {
+      "name": "real_influencers_placeholder",
+      "type": "REAL",
+      "location": "datasets/real/real_influencers_placeholder.json",
+      "record_count": 0,
+      "fields": ["influencer_id","instagram_handle","name","platform","content_niche","bio","bio_keywords","content_text","followers","follower_tier","engagement_rate","average_likes","average_comments","average_views","audience_age","audience_gender_distribution","audience_interests","data_source_type"],
+      "license": "UNKNOWN",
+      "description": "Placeholder for legally sourced real influencer data. Populate this file with real Instagram profiles after obtaining proper licensing."
+    },
+    {
+      "name": "candidate_dataset_dexfluence",
+      "type": "CANDIDATE_REAL",
+      "location": "https://github.com/dexfluence/dexfluence-data",
+      "record_count": null,
+      "fields": null,
+      "license": "CC‑BY‑4.0",
+      "description": "Publicly available influencer dataset from Dexfluence. Verify licensing and download for use."
+    },
+    {
+      "name": "candidate_dataset_developer_creators",
+      "type": "CANDIDATE_REAL",
+      "location": "https://www.kaggle.com/datasets/rahultripathi/developer‑creators‑influencer‑data",
+      "record_count": null,
+      "fields": null,
+      "license": "Kaggle Terms of Use",
+      "description": "Kaggle dataset containing real influencer profiles. Ensure compliance before ingestion."
+    }
+  ]
+}

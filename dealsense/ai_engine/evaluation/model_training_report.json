@@ -1,0 +1,47 @@
+{
+  "governance_warning": "LEGACY PROXY-TARGET RUN ONLY. R2 = 0.9425 measures reconstruction of the deterministic synthetic `influencer_performance_score` formula, NOT real-world campaign performance accuracy. Retraining is blocked until REAL campaign outcome data is available.",
+  "train_samples": 960,
+  "test_samples": 240,
+  "feature_count": 11,
+  "model_comparison": {
+    "RidgeRegression": {
+      "RMSE": 4.1264,
+      "MAE": 3.2948,
+      "R2": 0.8986
+    },
+    "GradientBoostingRegressor": {
+      "RMSE": 3.1088,
+      "MAE": 2.4867,
+      "R2": 0.9425
+    },
+    "RandomForestRegressor": {
+      "RMSE": 3.8906,
+      "MAE": 3.0884,
+      "R2": 0.9099
+    }
+  },
+  "selected_best_model": "GradientBoostingRegressor",
+  "best_metrics": {
+    "RMSE": 3.1088,
+    "MAE": 2.4867,
+    "R2": 0.9425
+  },
+  "feature_importances": {
+    "log_followers": 0.0048,
+    "engagement_rate": 0.2693,
+    "fake_followers_pct": 0.4837,
+    "has_likes": 0.0,
+    "has_comments": 0.0,
+    "has_views": 0.0024,
+    "has_demographics": 0.0001,
+    "num_previous_collabs": 0.183,
+    "is_verified": 0.0065,
+    "interest_count": 0.0008,
+    "evidence_confidence_score": 0.0494
+  },
+  "saved_artifacts": {
+    "model": "ai_engine/artifacts\\score_predictor.joblib",
+    "scaler": "ai_engine/artifacts\\scaler.joblib",
+    "features": "ai_engine/artifacts\\feature_names.joblib"
+  }
+}

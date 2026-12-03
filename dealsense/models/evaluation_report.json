@@ -1,0 +1,66 @@
+{
+  "dataset_samples": 1200,
+  "train_samples": 960,
+  "test_samples": 240,
+  "feature_count": 11,
+  "feature_names": [
+    "log_followers",
+    "engagement_rate",
+    "fake_followers_pct",
+    "has_likes",
+    "has_comments",
+    "has_views",
+    "has_demographics",
+    "num_previous_collabs",
+    "is_verified",
+    "interest_count",
+    "evidence_confidence_score"
+  ],
+  "model_comparison": {
+    "RidgeRegression": {
+      "RMSE": 4.1289,
+      "MAE": 3.3053,
+      "R2": 0.8985
+    },
+    "GradientBoostingRegressor": {
+      "RMSE": 3.0968,
+      "MAE": 2.4439,
+      "R2": 0.9429
+    },
+    "RandomForestRegressor": {
+      "RMSE": 3.8898,
+      "MAE": 3.0832,
+      "R2": 0.9099
+    }
+  },
+  "selected_best_model": "GradientBoostingRegressor",
+  "best_model_metrics": {
+    "RMSE": 3.0968,
+    "MAE": 2.4439,
+    "R2": 0.9429
+  },
+  "feature_importance": {
+    "log_followers": 0.0043,
+    "engagement_rate": 0.2659,
+    "fake_followers_pct": 0.4848,
+    "has_likes": 0.0,
+    "has_comments": 0.0,
+    "has_views": 0.0022,
+    "has_demographics": 0.0001,
+    "num_previous_collabs": 0.1832,
+    "is_verified": 0.0058,
+    "interest_count": 0.001,
+    "evidence_confidence_score": 0.0528
+  },
+  "artifacts": {
+    "predictor": "models/artifacts\\score_predictor.joblib",
+    "scaler": "models/artifacts\\scaler.joblib",
+    "features": "models/artifacts\\feature_names.joblib",
+    "sponsorship_index": "models/artifacts\\brand_sponsorship_index.joblib"
+  },
+  "limitations": [
+    "Dataset represents schema-aligned synthesized distributions reflecting Indian influencer tiers.",
+    "Audience age/gender distributions are private Instagram insights and require manual verification when null.",
+    "Collaboration prices are based on industry CPM/CPE rate cards and should be validated through direct quotation."
+  ]
+}
