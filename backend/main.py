@@ -10,6 +10,9 @@ from sqlalchemy.orm import Session
 from backend.api.sim_routes import router as sim_router
 from backend.api.enterprise_routes import router as enterprise_router
 from backend.api.internal_bridge import router as internal_router
+from backend.api.creator_routes import router as creator_router
+from backend.api.match_routes import router as match_router
+
 
 from backend.core.config import settings
 from backend.database.sim_db import get_sim_db, init_sim_db
@@ -51,7 +54,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
-
 
 
 # Static files directory.

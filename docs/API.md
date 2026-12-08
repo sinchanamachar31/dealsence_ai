@@ -1,4 +1,4 @@
-# Existing API reference
+# DealSense AI API reference
 
 Run the API with `uvicorn backend.main:app --reload`. Interactive OpenAPI docs
 are available at `/docs`.
@@ -392,4 +392,320 @@ Response:
 
 ```json
 {"creators_updated": 40}
+```
+
+## Creator offers (`/api/creator`)
+
+### `POST /api/creator/{sim_creator_id}/respond`
+
+Accept or decline the pending offer assigned to the creator. A repeated matching
+response is idempotent; attempting to reverse a completed response returns 409.
+
+Request:
+
+```json
+{"response": "accept"}
+```
+
+Response:
+
+```json
+{
+  "sim_creator_id": 1,
+  "promotion_id": 1,
+  "promotion_status": "accepted",
+  "available_for_promo": false
+}
+```
+
+The endpoint writes a `promotion_accepted` or `promotion_declined` event to the
+simulation activity log.
+
+## Matching (`/api/match`)
+
+Factor scores are in the 0–100 range. The weighted contributions sum to
+`match_score`; evidence confidence is returned separately and is not included in
+that score. `embedding_engine` reports either `sentence-transformers` or the
+logged `tfidf_cosine` fallback.
+
+### `POST /api/match`
+
+Request:
+
+```json
+{
+  "product_name": "Millet Bowl",
+  "category": "Healthy Food & Nutrition",
+  "description": "A convenient, nourishing meal for busy students.",
+  "budget": 2500,
+  "objective": "max_reach",
+  "top_k": 10
+}
+```
+
+`objective` is one of `max_reach`, `min_cost_per_click`, or `max_engagement`.
+`top_k` defaults to 10 and is limited to 1–100.
+
+Response (one result shown):
+
+```json
+{
+  "objective": "max_reach",
+  "weights": {
+    "audience_relevance": 0.78,
+    "creator_product_compatibility": 0.07,
+    "deal_quality": 0.03,
+    "historical_performance": 0.1,
+    "budget_compatibility": 0.02
+  },
+  "embedding_engine": "tfidf_cosine",
+  "results": [
+    {
+      "sim_creator_id": 1,
+      "creator_handle": "@seed.food01",
+      "creator_name": "Food Creator 01",
+      "niche": "Healthy Food & Nutrition",
+      "followers": 1000000,
+      "engagement_rate": 0.05,
+      "recommended_fee": 25000,
+      "match_score": 88,
+      "breakdown": [
+        {
+          "factor": "audience_relevance",
+          "score": 100,
+          "weight": 0.78,
+          "contribution": 78
+        },
+        {
+          "factor": "creator_product_compatibility",
+          "score": 50,
+          "weight": 0.07,
+          "contribution": 3.5
+        },
+        {
+          "factor": "deal_quality",
+          "score": 50,
+          "weight": 0.03,
+          "contribution": 1.5
+        },
+        {
+          "factor": "historical_performance",
+          "score": 50,
+          "weight": 0.1,
+          "contribution": 5
+        },
+        {
+          "factor": "budget_compatibility",
+          "score": 0,
+          "weight": 0.02,
+          "contribution": 0
+        }
+      ],
+      "explanation": "Ranked for max reach: strongest weighted support came from audience relevance and historical performance. Category fit is 100/100; estimated fee is 25000 against a budget of 2500.",
+      "missing_evidence": [
+        "The creator biography is missing."
+      ],
+      "evidence": {
+        "data_source": "CreatorPromotionListing + SimCreator + SimContent + SimComment",
+        "last_updated": "2026-01-01T12:00:00",
+        "missing_fields": ["creator_bio"],
+        "anomaly_flags": [],
+        "evidence_confidence": "medium"
+      },
+      "rank": 1
+    }
+  ]
+}
+```
+
+### `POST /api/match/whatif`
+
+Send the same match fields plus the objective being compared and the changed
+objective. An optional `weights` object can override the new objective's weights;
+it must contain the five known factors and sum to 1.
+
+Request:
+
+```json
+{
+  "product_name": "Millet Bowl",
+  "category": "Healthy Food & Nutrition",
+  "description": "A convenient, nourishing meal for busy students.",
+  "budget": 2500,
+  "comparison_objective": "max_reach",
+  "objective": "min_cost_per_click",
+  "top_k": 10
+}
+```
+
+Response:
+
+```json
+{
+  "comparison_objective": "max_reach",
+  "objective": "min_cost_per_click",
+  "weights": {
+    "audience_relevance": 0.03,
+    "creator_product_compatibility": 0.03,
+    "deal_quality": 0.02,
+    "historical_performance": 0.02,
+    "budget_compatibility": 0.9
+  },
+  "embedding_engine": "tfidf_cosine",
+  "old_top_creator_id": 1,
+  "new_top_creator_id": 2,
+  "results": [
+    {
+      "sim_creator_id": 2,
+      "creator_handle": "@seed.food02",
+      "creator_name": "Food Creator 02",
+      "niche": "Healthy Food & Nutrition",
+      "followers": 2500,
+      "engagement_rate": 0.05,
+      "recommended_fee": 50,
+      "match_score": 93.95,
+      "rank": 1,
+      "breakdown": [
+        {
+          "factor": "audience_relevance",
+          "score": 75,
+          "weight": 0.03,
+          "contribution": 2.25
+        },
+        {
+          "factor": "creator_product_compatibility",
+          "score": 50,
+          "weight": 0.03,
+          "contribution": 1.5
+        },
+        {
+          "factor": "deal_quality",
+          "score": 50,
+          "weight": 0.02,
+          "contribution": 1
+        },
+        {
+          "factor": "historical_performance",
+          "score": 50,
+          "weight": 0.02,
+          "contribution": 1
+        },
+        {
+          "factor": "budget_compatibility",
+          "score": 98,
+          "weight": 0.9,
+          "contribution": 88.2
+        }
+      ],
+      "explanation": "Ranked for min cost per click: strongest weighted support came from budget compatibility and audience relevance.",
+      "missing_evidence": [],
+      "evidence": {
+        "data_source": "CreatorPromotionListing + SimCreator + SimContent + SimComment",
+        "last_updated": "2026-01-01T12:00:00",
+        "missing_fields": [],
+        "anomaly_flags": [],
+        "evidence_confidence": "high"
+      }
+    }
+  ],
+  "changes": [
+    {
+      "sim_creator_id": 2,
+      "old_rank": 2,
+      "new_rank": 1,
+      "rank_delta": 1,
+      "factor_changes": {
+        "audience_relevance": {
+          "score_delta": 0,
+          "contribution_delta": -56.25
+        },
+        "creator_product_compatibility": {
+          "score_delta": 0,
+          "contribution_delta": -2
+        },
+        "deal_quality": {
+          "score_delta": 0,
+          "contribution_delta": -0.5
+        },
+        "historical_performance": {
+          "score_delta": 0,
+          "contribution_delta": -4
+        },
+        "budget_compatibility": {
+          "score_delta": 0,
+          "contribution_delta": 86.24
+        }
+      }
+    }
+  ]
+}
+```
+
+### `POST /api/match/feedback`
+
+Request:
+
+```json
+{
+  "enterprise_id": 1,
+  "sim_creator_id": 2,
+  "product_name": "Millet Bowl",
+  "decision": "accept",
+  "reason": "Strong category fit and affordable fee."
+}
+```
+
+`decision` must be `accept` or `reject`; `reason` must contain non-whitespace
+text.
+
+Response:
+
+```json
+{
+  "id": 1,
+  "enterprise_id": 1,
+  "sim_creator_id": 2,
+  "product_name": "Millet Bowl",
+  "decision": "accept",
+  "reason": "Strong category fit and affordable fee.",
+  "created_at": "2026-01-01T12:00:00"
+}
+```
+
+### `GET /api/match/feedback/summary`
+
+Returns platform-wide decision counts for the Admin Matchmaker overview.
+
+Request: `GET /api/match/feedback/summary`
+
+Response:
+
+```json
+{"accepted": 3, "rejected": 1, "total": 4}
+```
+
+### `GET /api/match/baseline`
+
+Ranks available listings using category relevance only; ties are stable by
+creator ID. This is the comparison baseline for evaluation.
+
+Request: `GET /api/match/baseline?category=Healthy%20Food%20%26%20Nutrition&top_k=10`
+
+Response:
+
+```json
+{
+  "category": "Healthy Food & Nutrition",
+  "results": [
+    {
+      "sim_creator_id": 1,
+      "creator_handle": "@seed.food01",
+      "creator_name": "Food Creator 01",
+      "niche": "Healthy Food & Nutrition",
+      "category_score": 100,
+      "category_relevant": true,
+      "rank": 1
+    }
+  ]
+}
 ```

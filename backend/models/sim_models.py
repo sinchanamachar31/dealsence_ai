@@ -14,7 +14,7 @@ class SimCreator(Base):
     display_name = Column(String, nullable=False)
     login_email = Column(String, unique=True, nullable=True)
     niche = Column(String, nullable=False, index=True)
-    platform = Column(String, default="instagram")
+    platform = Column(String, default="social")
     bio = Column(Text, nullable=True)
     avatar_url = Column(String, nullable=True)
     follower_count = Column(Integer, default=0)

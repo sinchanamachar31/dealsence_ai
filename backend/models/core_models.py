@@ -100,3 +100,15 @@ class CreatorPromotionListing(CoreBase):
 
     enterprise = relationship("Enterprise", back_populates="listings")
     promotion = relationship("DealPromotion", back_populates="listings")
+
+
+class MatchFeedback(CoreBase):
+    __tablename__ = "match_feedback"
+
+    id = Column(Integer, primary_key=True, index=True)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id"), nullable=False, index=True)
+    sim_creator_id = Column(Integer, nullable=False, index=True)
+    product_name = Column(String(180), nullable=False, index=True)
+    decision = Column(String(10), nullable=False, index=True)
+    reason = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

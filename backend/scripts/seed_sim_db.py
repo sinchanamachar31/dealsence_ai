@@ -117,7 +117,7 @@ def seed_database():
                     display_name=display_name,
                     login_email=f"community.{handle_prefix}{niche_creator_number:02d}@example.com",
                     niche=niche,
-                    platform="instagram",
+                    platform="social",
                     bio=f"Sharing {bio_topic} for everyday inspiration.",
                     avatar_url=None,
                     follower_count=rng.randint(1200, 48000),
