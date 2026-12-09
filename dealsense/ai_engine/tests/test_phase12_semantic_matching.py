@@ -148,8 +148,8 @@ class TestPhase12SemanticMatching(unittest.TestCase):
                 self.assertEqual(rec["matching_mode"], "hybrid")
                 self.assertIsNotNone(rec["semantic_similarity"])
                 expected_base = (0.60 * rec["semantic_similarity"] + 0.40 * rec["tfidf_similarity"]) * 80.0
-                # Hybrid score must remain bounded and never add duplicate niche bonuses > 20
-                self.assertLessEqual(rec["niche_score"], min(100.0, expected_base + 20.5))
+                # Hybrid score must remain bounded and never add duplicate niche bonuses > exact family bonus (35)
+                self.assertLessEqual(rec["niche_score"], min(100.0, expected_base + 35.5))
 
     def test_product_nlp_fields_and_tier_compatibility(self):
         raw_prod = {

@@ -1,11 +1,19 @@
-﻿import random
+﻿
+import random
 from datetime import datetime, timedelta
 from typing import List, Optional
+
 from sqlalchemy.orm import Session
 
-from backend.models.sim_models import SimCreator, SimContent, SimComment, SimActivityLog
-from backend.models.core_models import AudienceCommentSignal
-from backend.services.demand_scoring import record_comment_signal_and_rollup
+from backend.models.sim_models import (
+    SimContent,
+    SimComment,
+    SimActivityLog,
+)
+from backend.services.demand_scoring import (
+    record_comment_signal_and_rollup,
+    score_comment_text,
+)
 
 
 FOOD_COMMENTS = [
@@ -54,29 +62,90 @@ TECH_COMMENTS = [
 COMMENT_POOLS = {
     "food": FOOD_COMMENTS,
     "healthy food & nutrition": FOOD_COMMENTS,
+    "nutrition": FOOD_COMMENTS,
     "beauty": BEAUTY_COMMENTS,
+    "skincare": BEAUTY_COMMENTS,
     "beauty & skincare": BEAUTY_COMMENTS,
     "fitness": FITNESS_COMMENTS,
+    "wellness": FITNESS_COMMENTS,
     "fitness & wellness": FITNESS_COMMENTS,
     "home": HOME_COMMENTS,
+    "lifestyle": HOME_COMMENTS,
     "home & lifestyle": HOME_COMMENTS,
     "tech": TECH_COMMENTS,
+    "productivity": TECH_COMMENTS,
     "tech & productivity": TECH_COMMENTS,
 }
 
 VIEWER_HANDLES = [
-    "@aarav_kulkarni", "@meera_nair", "@rohan_desai", "@ananya_iyer",
-    "@kabir_malhotra", "@tanya_menon", "@dev_patil", "@shruti_hegde",
-    "@arjun_rao", "@neha_kapoor", "@aditya_joshi", "@kavya_shetty",
+    "@aarav_kulkarni",
+    "@meera_nair",
+    "@rohan_desai",
+    "@ananya_iyer",
+    "@kabir_malhotra",
+    "@tanya_menon",
+    "@dev_patil",
+    "@shruti_hegde",
+    "@arjun_rao",
+    "@neha_kapoor",
+    "@aditya_joshi",
+    "@kavya_shetty",
 ]
 
 
+def _category_for_content(content: SimContent) -> str:
+    category = (
+        content.category
+        or (content.creator.niche if content.creator else None)
+        or "general"
+    )
+
+    return str(category).strip().lower() or "general"
+
+
 def _pool_for_content(content: SimContent) -> List[str]:
-    cat = (content.category or (content.creator.niche if content.creator else "") or "").strip().lower()
+    """Return comments appropriate for the content category."""
+
+    category = _category_for_content(content)
+
     for key, pool in COMMENT_POOLS.items():
-        if key in cat:
+        if key in category:
             return pool
-    return FOOD_COMMENTS + BEAUTY_COMMENTS + FITNESS_COMMENTS + HOME_COMMENTS + TECH_COMMENTS
+
+    # Use neutral comments for unknown categories rather than
+    # generating unrelated category-specific comments.
+    return [
+        "Loved this post!",
+        "This is really helpful.",
+        "Thanks for sharing this.",
+        "Can you share more details?",
+        "Great content!",
+        "Looking forward to more posts like this.",
+    ]
+
+
+def _normalize_handle(handle: Optional[str]) -> str:
+    if not handle or not handle.strip():
+        return random.choice(VIEWER_HANDLES)
+
+    normalized = handle.strip()
+
+    if len(normalized) > 100:
+        raise ValueError("Author handle cannot exceed 100 characters.")
+
+    return normalized
+
+
+def _validate_comment_text(text: str) -> str:
+    cleaned = text.strip()
+
+    if not cleaned:
+        raise ValueError("Comment text cannot be empty.")
+
+    if len(cleaned) > 2000:
+        raise ValueError("Comment text cannot exceed 2000 characters.")
+
+    return cleaned
 
 
 def generate_live_comment(
@@ -87,34 +156,46 @@ def generate_live_comment(
     custom_text: Optional[str] = None,
     author_handle: Optional[str] = None,
 ) -> Optional[dict]:
-    """Create a realistic incoming comment on a matching post (prioritizing food when requested)."""
+    """
+    Generate and save a comment for a matching post.
+
+    If a content ID or category is supplied, only matching
+    content is selected.
+    """
+
+    if content_id is not None and content_id <= 0:
+        raise ValueError("Content ID must be a positive integer.")
+
+    if category is not None and not category.strip():
+        raise ValueError("Category cannot be empty.")
+
     query = sim_db.query(SimContent)
+
     if content_id is not None:
         query = query.filter(SimContent.id == content_id)
+
     elif category:
-        cat_clean = category.strip().lower()
-        if cat_clean == "food":
-            query = query.filter(
-                (SimContent.category.ilike("%food%"))
-                | (SimContent.content_slug.ilike("%food%"))
-                | (SimContent.caption.ilike("%food%"))
-            )
-        else:
-            query = query.filter(
-                (SimContent.category.ilike(f"%{cat_clean}%"))
-                | (SimContent.content_slug.ilike(f"%{cat_clean}%"))
-            )
+        category_clean = category.strip().lower()
+
+        query = query.filter(
+            SimContent.category.ilike(f"%{category_clean}%")
+            | SimContent.content_slug.ilike(f"%{category_clean}%")
+            | SimContent.caption.ilike(f"%{category_clean}%")
+        )
 
     candidates = query.all()
-    if not candidates and category:
-        candidates = sim_db.query(SimContent).all()
+
     if not candidates:
         return None
 
     content = random.choice(candidates)
-    pool = _pool_for_content(content)
-    text = custom_text.strip() if custom_text else random.choice(pool)
-    handle = author_handle.strip() if author_handle else random.choice(VIEWER_HANDLES)
+
+    if custom_text is not None:
+        text = _validate_comment_text(custom_text)
+    else:
+        text = random.choice(_pool_for_content(content))
+
+    handle = _normalize_handle(author_handle)
 
     comment = SimComment(
         content_id=content.id,
@@ -123,35 +204,70 @@ def generate_live_comment(
         intent_label="general",
         created_at=datetime.utcnow(),
     )
-    sim_db.add(comment)
-    sim_db.flush()
 
-    content.comments_count = (content.comments_count or 0) + 1
-    sim_db.add(
-        SimActivityLog(
-            creator_id=content.creator_id,
-            event_type="live_comment",
-            description=f"{handle} commented on {content.content_slug}: {text}",
+    try:
+        sim_db.add(comment)
+        sim_db.flush()
+
+        intent_label, _, _ = score_comment_text(text)
+        comment.intent_label = intent_label
+
+        content.comments_count = (
+            sim_db.query(SimComment)
+            .filter(SimComment.content_id == content.id)
+            .count()
         )
-    )
-    sim_db.commit()
-    sim_db.refresh(comment)
 
-    rollup = None
-    if core_db is not None:
-        rollup = record_comment_signal_and_rollup(sim_db, core_db, comment, content)
+        sim_db.add(
+            SimActivityLog(
+                creator_id=content.creator_id,
+                event_type="live_comment",
+                description=(
+                    f"{handle} commented on "
+                    f"{content.content_slug}: {text}"
+                ),
+            )
+        )
 
-    return {
-        "comment_id": comment.id,
-        "content_id": content.id,
-        "content_slug": content.content_slug,
-        "creator_id": content.creator_id,
-        "category": content.category,
-        "author_handle": comment.author_handle,
-        "text": comment.text,
-        "created_at": comment.created_at.isoformat(),
-        "rollup": rollup,
-    }
+        # If a core database session is supplied, record its
+        # signal before committing the simulation database.
+        rollup = None
+
+        if core_db is not None:
+            rollup = record_comment_signal_and_rollup(
+                sim_db,
+                core_db,
+                comment,
+                content,
+            )
+        else:
+            sim_db.commit()
+
+        sim_db.refresh(comment)
+
+        return {
+            "comment_id": comment.id,
+            "content_id": content.id,
+            "content_slug": content.content_slug,
+            "creator_id": content.creator_id,
+            "category": content.category,
+            "author_handle": comment.author_handle,
+            "text": comment.text,
+            "created_at": (
+                comment.created_at.isoformat()
+                if comment.created_at
+                else None
+            ),
+            "rollup": rollup,
+        }
+
+    except Exception:
+        sim_db.rollback()
+
+        if core_db is not None:
+            core_db.rollback()
+
+        raise
 
 
 def seed_realistic_food_and_feed_comments(
@@ -160,45 +276,107 @@ def seed_realistic_food_and_feed_comments(
     comments_per_food_post: int = 5,
     comments_per_other_post: int = 2,
 ) -> dict:
-    """Populate realistic ongoing-style comments across food and other posts."""
-    posts = sim_db.query(SimContent).order_by(SimContent.id.asc()).all()
+    """
+    Seed realistic comments across food and other content.
+
+    Existing comments are preserved. Only the number of comments
+    needed to reach the requested target is generated.
+    """
+
+    if comments_per_food_post < 0 or comments_per_other_post < 0:
+        raise ValueError("Comment counts cannot be negative.")
+
+    posts = (
+        sim_db.query(SimContent)
+        .order_by(SimContent.id.asc())
+        .all()
+    )
+
     added = 0
     food_posts_touched = 0
 
-    for post in posts:
-        is_food = (
-            "food" in (post.category or "").lower()
-            or "food" in (post.content_slug or "").lower()
-        )
-        target_count = comments_per_food_post if is_food else comments_per_other_post
-        if is_food:
-            food_posts_touched += 1
+    try:
+        for post in posts:
+            category = _category_for_content(post)
+            slug = (post.content_slug or "").lower()
 
-        pool = _pool_for_content(post)
-        existing_count = sim_db.query(SimComment).filter(SimComment.content_id == post.id).count()
-        needed = max(0, target_count - existing_count)
-
-        for idx in range(needed):
-            minutes_ago = (needed - idx) * random.randint(2, 18)
-            comment = SimComment(
-                content_id=post.id,
-                author_handle=random.choice(VIEWER_HANDLES),
-                text=random.choice(pool),
-                intent_label="general",
-                created_at=datetime.utcnow() - timedelta(minutes=minutes_ago),
+            is_food = (
+                "food" in category
+                or "nutrition" in category
+                or "food" in slug
+                or "nutrition" in slug
             )
-            sim_db.add(comment)
-            sim_db.flush()
-            added += 1
 
-            if core_db is not None:
-                record_comment_signal_and_rollup(sim_db, core_db, comment, post)
+            target_count = (
+                comments_per_food_post
+                if is_food
+                else comments_per_other_post
+            )
 
-        post.comments_count = sim_db.query(SimComment).filter(SimComment.content_id == post.id).count()
+            if is_food:
+                food_posts_touched += 1
 
-    sim_db.commit()
-    return {
-        "posts_scanned": len(posts),
-        "food_posts_touched": food_posts_touched,
-        "new_comments_added": added,
-    }
+            pool = _pool_for_content(post)
+
+            existing_count = (
+                sim_db.query(SimComment)
+                .filter(SimComment.content_id == post.id)
+                .count()
+            )
+
+            needed = max(0, target_count - existing_count)
+
+            for index in range(needed):
+                minutes_ago = (
+                    (needed - index) * random.randint(2, 18)
+                )
+
+                comment_text = random.choice(pool)
+                intent_label, _, _ = score_comment_text(comment_text)
+
+                comment = SimComment(
+                    content_id=post.id,
+                    author_handle=random.choice(VIEWER_HANDLES),
+                    text=comment_text,
+                    intent_label=intent_label,
+                    created_at=(
+                        datetime.utcnow()
+                        - timedelta(minutes=minutes_ago)
+                    ),
+                )
+
+                sim_db.add(comment)
+                sim_db.flush()
+
+                added += 1
+
+                if core_db is not None:
+                    record_comment_signal_and_rollup(
+                        sim_db,
+                        core_db,
+                        comment,
+                        post,
+                    )
+
+            post.comments_count = (
+                sim_db.query(SimComment)
+                .filter(SimComment.content_id == post.id)
+                .count()
+            )
+
+        if core_db is None:
+            sim_db.commit()
+
+        return {
+            "posts_scanned": len(posts),
+            "food_posts_touched": food_posts_touched,
+            "new_comments_added": added,
+        }
+
+    except Exception:
+        sim_db.rollback()
+
+        if core_db is not None:
+            core_db.rollback()
+
+        raise

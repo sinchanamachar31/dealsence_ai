@@ -135,3 +135,141 @@ export function demoRegister(username, email, password) {
     body: JSON.stringify({ username, email: email || null, password }),
   }).then(expectSession);
 }
+
+// ---------------------------------------------------------------------------
+// DealSense AI (Phase 7 Integration)
+// ---------------------------------------------------------------------------
+
+export function fetchAiHealth(warmup = false) {
+  const qs = warmup ? '?warmup=true' : '';
+  return requestJson(`/api/instagram/health${qs}`);
+}
+
+export function fetchAiCreators({
+  candidateSource = 'instagram_backend',
+  niche = '',
+  isDemo = null,
+  search = '',
+  page = null,
+  pageSize = null,
+  limit = 120,
+} = {}) {
+  const params = new URLSearchParams();
+  if (candidateSource) {
+    params.set('candidate_source', candidateSource);
+  }
+  if (typeof niche === 'string' && niche.trim()) {
+    params.set('niche', niche.trim());
+  }
+  if (typeof isDemo === 'boolean') {
+    params.set('is_demo', String(isDemo));
+  }
+  if (typeof search === 'string' && search.trim()) {
+    params.set('search', search.trim());
+  }
+  if (page != null) {
+    params.set('page', String(page));
+  }
+  if (pageSize != null) {
+    params.set('page_size', String(pageSize));
+  }
+  if (limit != null && page == null && pageSize == null) {
+    params.set('limit', String(limit));
+  }
+  const query = params.toString();
+  return requestJson(`/api/instagram/creators${query ? `?${query}` : ''}`);
+}
+
+export function fetchCreatorPool({
+  candidateSource = 'combined',
+  niche = '',
+  isDemo = null,
+  search = '',
+  page = 1,
+  pageSize = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    candidate_source: candidateSource || 'combined',
+    page: String(page || 1),
+    page_size: String(pageSize || 20),
+  });
+  if (typeof niche === 'string' && niche.trim()) {
+    params.set('niche', niche.trim());
+  }
+  if (typeof isDemo === 'boolean') {
+    params.set('is_demo', String(isDemo));
+  }
+  if (typeof search === 'string' && search.trim()) {
+    params.set('search', search.trim());
+  }
+  return requestJson(`/api/instagram/creator-pool?${params.toString()}`);
+}
+
+export function analyzeProductBrief(product) {
+  return requestJson('/api/instagram/analyze-product', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(product),
+  });
+}
+
+export function fetchCreatorRecommendations(payload) {
+  return requestJson('/api/instagram/recommend', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchCreatorTrustAnalysis(handleOrId, weights = null, candidateSource = 'combined') {
+  if (typeof handleOrId !== 'string' || !handleOrId.trim()) {
+    return Promise.reject(new Error('A creator handle or ID is required.'));
+  }
+  const body = {
+    candidate_source: candidateSource || 'combined',
+    ...(weights ? { weights } : {}),
+  };
+  return requestJson(`/api/instagram/creators/${encodeURIComponent(handleOrId.trim())}/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export function fetchCreatorPerformanceIntelligence(handleOrId, payload = {}) {
+  if (typeof handleOrId !== 'string' || !handleOrId.trim()) {
+    return Promise.reject(new Error('A creator handle or ID is required.'));
+  }
+  return requestJson(
+    `/api/instagram/creators/${encodeURIComponent(handleOrId.trim())}/performance-intelligence`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function fetchPerformanceIntelligencePool(payload = {}) {
+  return requestJson('/api/instagram/performance-intelligence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function compareCreators(payload) {
+  return requestJson('/api/instagram/compare', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function optimizeCampaign(payload) {
+  return requestJson('/api/instagram/optimize-campaign', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}

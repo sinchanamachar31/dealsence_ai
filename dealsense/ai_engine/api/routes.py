@@ -14,6 +14,7 @@ from ai_engine.intelligence.product_analyzer import analyze_product_requirements
 from ai_engine.intelligence.influencer_analyzer import analyze_influencer_profile
 from ai_engine.prediction.campaign_predictor import CampaignPerformancePredictor
 from ai_engine.models.influencer_model import InfluencerPerformanceModel
+from ai_engine.path_utils import resolve_dealsense_path
 from src.schemas import (
     CampaignOptimizeAPIRequest,
     ProductInput,
@@ -23,16 +24,28 @@ from src.schemas import (
 
 router = APIRouter()
 
-# Initialize core engine components
+# Initialize core engine components cleanly regardless of working directory
 engine = SmartMatchingEngine(
-    dataset_path="ai_engine/datasets/processed/unified_influencers.json",
-    nlp_model_path="ai_engine/artifacts/nlp_vectorizer.joblib"
+    dataset_path=resolve_dealsense_path(
+        default_relative="ai_engine/datasets/processed/unified_influencers.json",
+        env_var="DEALSENSE_DATASET_PATH",
+    ),
+    nlp_model_path=resolve_dealsense_path(
+        default_relative="ai_engine/artifacts/nlp_vectorizer.joblib",
+        env_var="DEALSENSE_NLP_MODEL_PATH",
+    ),
 )
 predictor = CampaignPerformancePredictor()
 optimizer = CampaignOptimizer(matching_engine=engine, performance_predictor=predictor)
 perf_model = InfluencerPerformanceModel(
-    model_path="ai_engine/artifacts/score_predictor.joblib",
-    scaler_path="ai_engine/artifacts/scaler.joblib"
+    model_path=resolve_dealsense_path(
+        default_relative="ai_engine/artifacts/score_predictor.joblib",
+        env_var="DEALSENSE_SCORE_MODEL_PATH",
+    ),
+    scaler_path=resolve_dealsense_path(
+        default_relative="ai_engine/artifacts/scaler.joblib",
+        env_var="DEALSENSE_SCALER_PATH",
+    ),
 )
 
 
@@ -161,6 +174,41 @@ def analyze_audience_quality_endpoint(payload: Dict[str, Any] = Body(...)):
     try:
         return analyze_audience_quality(
             target_inf, anomaly_report=anomaly_report, weights=weights
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/analyze-performance", summary="Influencer Performance Intelligence Analysis")
+def analyze_performance_endpoint(payload: Dict[str, Any] = Body(...)):
+    """
+    Evaluates the 8-metric Influencer Performance Intelligence profile and
+    renormalized overall performance score with transparent provenance.
+    """
+    from ai_engine.intelligence.performance_intelligence import (
+        analyze_influencer_performance_intelligence,
+    )
+
+    inline_profile = payload.get("influencer_profile")
+    if isinstance(inline_profile, dict) and not (
+        payload.get("influencer_id") or payload.get("instagram_handle")
+    ):
+        target_inf = inline_profile
+    else:
+        target_inf = _resolve_target_influencer(payload)
+
+    anomaly_report = engine.anomaly_detector.analyze(target_inf)
+    try:
+        return analyze_influencer_performance_intelligence(
+            target_inf,
+            product=payload.get("product"),
+            matching_engine=engine,
+            cohort_influencers=engine.influencers,
+            anomaly_report=anomaly_report,
+            weights=payload.get("weights"),
+            roi_assumptions=payload.get("roi_assumptions"),
+            campaign_cost=payload.get("campaign_cost"),
+            matching_mode=payload.get("matching_mode"),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

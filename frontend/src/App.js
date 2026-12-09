@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@mui/material';
 import './App.css';
 import Post from './Post';
+import DealSenseWorkspace from './components/dealsense/DealSenseWorkspace';
 import {
   demoLogin,
   demoRegister,
@@ -49,6 +50,8 @@ function App() {
   const [searchCreators, setSearchCreators] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentView, setCurrentView] = useState('home');
+  const [dealSenseSubTab, setDealSenseSubTab] = useState('recommendations');
+  const [dealSenseCreator, setDealSenseCreator] = useState('');
   const [selectedCreator, setSelectedCreator] = useState(null);
   const [profileTab, setProfileTab] = useState('all');
   const [theaterItem, setTheaterItem] = useState(null);
@@ -294,6 +297,14 @@ function App() {
     setSelectedCreator(null);
   };
 
+  const openDealSense = (subTab = 'recommendations', creatorHandle = '') => {
+    setDealSenseSubTab(subTab);
+    if (creatorHandle) {
+      setDealSenseCreator(creatorHandle);
+    }
+    setCurrentView('dealsense');
+  };
+
   const filteredDirectory = useMemo(() => {
     const query = searchQuery.trim().replace(/^@/, '').toLowerCase();
     const safeCreators = Array.isArray(creators)
@@ -327,6 +338,12 @@ function App() {
             onClick={openExplore}
           >
             Explore 100 Creators
+          </button>
+          <button
+            className={currentView === 'dealsense' ? 'is-active' : ''}
+            onClick={() => openDealSense('recommendations')}
+          >
+            DealSense AI
           </button>
         </nav>
 
@@ -563,6 +580,20 @@ function App() {
                     >
                       {following[selectedCreator.handle] ? 'Following' : 'Follow'}
                     </button>
+                    <button
+                      className="sim-button sim-button--outline"
+                      style={{ marginLeft: 8 }}
+                      onClick={() => openDealSense('trust', selectedCreator.handle)}
+                    >
+                      Trust Radar
+                    </button>
+                    <button
+                      className="sim-button sim-button--outline"
+                      style={{ marginLeft: 8 }}
+                      onClick={() => openDealSense('performance', selectedCreator.handle)}
+                    >
+                      Performance Intel
+                    </button>
                   </div>
                 </header>
 
@@ -618,6 +649,15 @@ function App() {
               </>
             )}
           </section>
+        )}
+
+        {currentView === 'dealsense' && (
+          <DealSenseWorkspace
+            creators={creators}
+            onOpenProfile={openCreator}
+            initialSubTab={dealSenseSubTab}
+            initialCreatorHandle={dealSenseCreator}
+          />
         )}
       </main>
 

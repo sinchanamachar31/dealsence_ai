@@ -75,6 +75,11 @@ def _creator_payload(creator, include_contents=False):
         "follower_count": creator.follower_count,
         "engagement_rate": creator.engagement_rate,
         "is_demo_creator": creator.is_demo_creator,
+        "data_source": getattr(creator, "data_source", None) or "simulated_instagram",
+        "audience_age": creator.audience_age,
+        "audience_gender_distribution": creator.audience_gender_distribution,
+        "audience_location": creator.audience_location,
+        "previous_brand_collaborations": creator.previous_brand_collaborations,
         "created_at": creator.created_at,
     }
     if include_contents:
@@ -92,8 +97,13 @@ def list_creators(
     limit: int = 120,
     db: Session = Depends(get_db),
     demo_only: bool | None = None,
+    include_contents: bool = False,
 ):
     query = db.query(SimCreator)
+    if include_contents:
+        query = query.options(
+            selectinload(SimCreator.contents).selectinload(SimContent.comments)
+        )
     if is_demo is not None:
         query = query.filter(SimCreator.is_demo_creator == is_demo)
     elif demo_only:
@@ -113,7 +123,10 @@ def list_creators(
         SimCreator.is_demo_creator.desc(),
         SimCreator.follower_count.desc(),
     ).limit(limit).all()
-    return [_creator_payload(creator) for creator in creators]
+    return [
+        _creator_payload(creator, include_contents=include_contents)
+        for creator in creators
+    ]
 
 
 def _demo_session(auth_request: DemoAuthRequest):

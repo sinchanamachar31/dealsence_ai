@@ -28,6 +28,10 @@ DEMO_CREATORS = [
         "follower_count": 68400,
         "engagement_rate": 0.052,
         "is_demo_creator": True,
+        "audience_age": {"18-24": 28, "25-34": 46, "35-44": 20, "45+": 6},
+        "audience_gender_distribution": {"female": 68, "male": 30, "other": 2},
+        "audience_location": {"India": 84, "UAE": 8, "Singapore": 4, "UK": 4},
+        "previous_brand_collaborations": ["Yoga Bar", "Whole Truth Foods"],
         "contents": [
             _content(
                 "food_demo_01_ragi_bowl",
@@ -172,6 +176,10 @@ DEMO_CREATORS = [
         "follower_count": 92300,
         "engagement_rate": 0.047,
         "is_demo_creator": True,
+        "audience_age": {"18-24": 38, "25-34": 44, "35-44": 14, "45+": 4},
+        "audience_gender_distribution": {"female": 80, "male": 17, "other": 3},
+        "audience_location": {"India": 86, "UAE": 7, "UK": 4, "USA": 3},
+        "previous_brand_collaborations": ["Minimalist", "Simple Skincare"],
         "contents": [
             _content(
                 "beauty_demo_01_gentle_cleanser_review",
@@ -316,6 +324,10 @@ DEMO_CREATORS = [
         "follower_count": 57700,
         "engagement_rate": 0.056,
         "is_demo_creator": True,
+        "audience_age": {"18-24": 34, "25-34": 45, "35-44": 16, "45+": 5},
+        "audience_gender_distribution": {"male": 62, "female": 36, "other": 2},
+        "audience_location": {"India": 80, "UAE": 9, "USA": 6, "UK": 5},
+        "previous_brand_collaborations": ["Boldfit", "Decathlon India"],
         "contents": [
             _content(
                 "fitness_demo_01_desk_mobility_flow",
@@ -460,6 +472,10 @@ DEMO_CREATORS = [
         "follower_count": 73100,
         "engagement_rate": 0.049,
         "is_demo_creator": True,
+        "audience_age": {"18-24": 48, "25-34": 38, "35-44": 11, "45+": 3},
+        "audience_gender_distribution": {"male": 66, "female": 31, "other": 3},
+        "audience_location": {"India": 78, "USA": 10, "UK": 6, "Singapore": 6},
+        "previous_brand_collaborations": ["Keychron", "BenQ"],
         "contents": [
             _content(
                 "tech_demo_01_budget_desk_lamp",
@@ -604,6 +620,10 @@ DEMO_CREATORS = [
         "follower_count": 63800,
         "engagement_rate": 0.054,
         "is_demo_creator": True,
+        "audience_age": {"18-24": 22, "25-34": 48, "35-44": 22, "45+": 8},
+        "audience_gender_distribution": {"female": 72, "male": 25, "other": 3},
+        "audience_location": {"India": 82, "UK": 8, "UAE": 6, "Singapore": 4},
+        "previous_brand_collaborations": ["Ellementry", "Bare Necessities"],
         "contents": [
             _content(
                 "home_demo_01_brass_lamp_corner",

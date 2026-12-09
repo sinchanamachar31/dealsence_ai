@@ -20,12 +20,14 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ai_engine.path_utils import DEALSENSE_ROOT, resolve_dealsense_path
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-LOCAL_MODEL_DIR = os.path.join("ai_engine", "artifacts", "models", "all-MiniLM-L6-v2")
-DEFAULT_EMBEDDING_CACHE_PATH = os.path.join(
-    "ai_engine", "artifacts", "influencer_embeddings_minilm.npz"
+LOCAL_MODEL_DIR = str((DEALSENSE_ROOT / "ai_engine" / "artifacts" / "models" / "all-MiniLM-L6-v2").resolve())
+DEFAULT_EMBEDDING_CACHE_PATH = str(
+    (DEALSENSE_ROOT / "ai_engine" / "artifacts" / "influencer_embeddings_minilm.npz").resolve()
 )
 DEFAULT_SEMANTIC_WEIGHTS = {
     "sentence_weight": 0.60,
@@ -130,9 +132,17 @@ def build_product_semantic_text(product_profile: Dict[str, Any]) -> str:
 def _resolve_model_source(model_name_or_path: Optional[str]) -> Tuple[str, bool]:
     """Returns `(source_identifier, is_local_dir)` preferring existing local artifact dirs."""
     if model_name_or_path:
-        if os.path.isdir(model_name_or_path):
-            return os.path.abspath(model_name_or_path), True
+        resolved = resolve_dealsense_path(model_name_or_path)
+        if os.path.isdir(resolved):
+            return os.path.abspath(resolved), True
         return model_name_or_path, False
+
+    env_model = os.getenv("DEALSENSE_SEMANTIC_MODEL_PATH", "").strip()
+    if env_model:
+        resolved_env = resolve_dealsense_path(env_model)
+        if os.path.isdir(resolved_env):
+            return os.path.abspath(resolved_env), True
+        return env_model, False
 
     if os.path.isdir(LOCAL_MODEL_DIR):
         return os.path.abspath(LOCAL_MODEL_DIR), True
@@ -220,7 +230,11 @@ class SemanticMatcher:
         allow_download: bool = False,
     ):
         self.model_name_or_path = model_name_or_path
-        self.embedding_cache_path = embedding_cache_path
+        self.embedding_cache_path = (
+            resolve_dealsense_path(embedding_cache_path)
+            if embedding_cache_path is not None
+            else None
+        )
         self.batch_size = max(1, int(batch_size))
         self.allow_download = allow_download
 
@@ -232,6 +246,22 @@ class SemanticMatcher:
         self.loaded_from_disk_cache: bool = False
         self.corpus_fingerprint: Optional[str] = None
         self._query_embedding_cache = OrderedDict()
+        self._query_cache_lock = threading.Lock()
+        self._ad_hoc_embedding_cache = OrderedDict()
+        self._ad_hoc_cache_lock = threading.Lock()
+
+    def _ensure_model_loaded(self) -> bool:
+        """Loads the local SentenceTransformer singleton if not yet initialized."""
+        if self.model is not None:
+            self.available = True
+            return True
+        if self.status not in {"uninitialized", "empty_corpus"}:
+            return False
+        self.model, self.status = load_local_sentence_transformer(
+            self.model_name_or_path, allow_download=self.allow_download
+        )
+        self.available = self.model is not None
+        return self.available
 
     def fit_corpus(
         self,
@@ -338,17 +368,18 @@ class SemanticMatcher:
 
     def encode_product_query(self, product_profile: Dict[str, Any]) -> Optional[np.ndarray]:
         """Encodes a product profile into a validated L2-normalized embedding vector at request time."""
-        if not self.available or self.model is None:
+        if self.model is None or not self.available:
             return None
 
         query_text = build_product_semantic_text(product_profile)
         if not query_text:
             return None
 
-        cached = self._query_embedding_cache.get(query_text)
-        if cached is not None:
-            self._query_embedding_cache.move_to_end(query_text)
-            return cached
+        with self._query_cache_lock:
+            cached = self._query_embedding_cache.get(query_text)
+            if cached is not None:
+                self._query_embedding_cache.move_to_end(query_text)
+                return cached
 
         vec = self.model.encode(
             [query_text],
@@ -362,9 +393,10 @@ class SemanticMatcher:
         if arr.size == 0 or norm <= 0.0 or not np.all(np.isfinite(arr)):
             return None
         normalized = arr / norm
-        self._query_embedding_cache[query_text] = normalized
-        if len(self._query_embedding_cache) > 256:
-            self._query_embedding_cache.popitem(last=False)
+        with self._query_cache_lock:
+            self._query_embedding_cache[query_text] = normalized
+            if len(self._query_embedding_cache) > 256:
+                self._query_embedding_cache.popitem(last=False)
         return normalized
 
     def compute_similarities(self, product_profile: Dict[str, Any]) -> Tuple[np.ndarray, bool]:
@@ -382,6 +414,88 @@ class SemanticMatcher:
         normalized = np.clip(raw_cos, 0.0, 1.0).astype(np.float32, copy=False)
         normalized = np.where(self.valid_mask, normalized, np.float32(0.0))
         return normalized, True
+
+    def compute_ad_hoc_similarities(
+        self,
+        product_profile: Dict[str, Any],
+        records: Sequence[Dict[str, Any]],
+    ) -> Tuple[np.ndarray, np.ndarray, bool]:
+        """Scores external/ad-hoc creator records read-only without mutating `self.embeddings`.
+
+        Returns `(similarities, valid_mask, semantic_available)`.
+        """
+        n_recs = len(records)
+        if n_recs == 0:
+            return np.zeros(0, dtype=np.float32), np.zeros(0, dtype=bool), bool(self._ensure_model_loaded())
+
+        if not self._ensure_model_loaded() or self.model is None:
+            return np.zeros(n_recs, dtype=np.float32), np.zeros(n_recs, dtype=bool), False
+
+        query_vec = self.encode_product_query(product_profile)
+        if query_vec is None:
+            return np.zeros(n_recs, dtype=np.float32), np.zeros(n_recs, dtype=bool), False
+
+        texts = [build_influencer_semantic_text(rec) for rec in records]
+        non_empty_indices = [i for i, txt in enumerate(texts) if txt]
+        valid_mask = np.zeros(n_recs, dtype=bool)
+        sims = np.zeros(n_recs, dtype=np.float32)
+
+        if not non_empty_indices:
+            return sims, valid_mask, True
+
+        resolved_source, _ = _resolve_model_source(self.model_name_or_path)
+        unit_vecs: Dict[int, np.ndarray] = {}
+        uncached_indices: List[int] = []
+        cache_keys: Dict[int, Tuple[str, str]] = {}
+
+        with self._ad_hoc_cache_lock:
+            for rec_idx in non_empty_indices:
+                text_hash = hashlib.sha256(texts[rec_idx].encode("utf-8")).hexdigest()
+                cache_key = (resolved_source, text_hash)
+                cache_keys[rec_idx] = cache_key
+                cached_vec = self._ad_hoc_embedding_cache.get(cache_key)
+                if cached_vec is not None:
+                    self._ad_hoc_embedding_cache.move_to_end(cache_key)
+                    unit_vecs[rec_idx] = cached_vec
+                else:
+                    uncached_indices.append(rec_idx)
+
+        if uncached_indices:
+            encoded = self.model.encode(
+                [texts[i] for i in uncached_indices],
+                batch_size=self.batch_size,
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
+            encoded = np.asarray(encoded, dtype=np.float32)
+            if encoded.ndim == 1:
+                encoded = encoded.reshape(1, -1)
+
+            newly_cached: List[Tuple[Tuple[str, str], np.ndarray]] = []
+            for row_pos, rec_idx in enumerate(uncached_indices):
+                vec = encoded[row_pos]
+                norm = float(np.linalg.norm(vec))
+                if norm > 0.0 and np.isfinite(norm):
+                    unit_vec = (vec / norm).astype(np.float32, copy=False)
+                    unit_vecs[rec_idx] = unit_vec
+                    newly_cached.append((cache_keys[rec_idx], unit_vec))
+
+            if newly_cached:
+                with self._ad_hoc_cache_lock:
+                    for key, unit_vec in newly_cached:
+                        self._ad_hoc_embedding_cache[key] = unit_vec
+                        self._ad_hoc_embedding_cache.move_to_end(key)
+                    while len(self._ad_hoc_embedding_cache) > 2048:
+                        self._ad_hoc_embedding_cache.popitem(last=False)
+
+        for rec_idx, unit_vec in unit_vecs.items():
+            cos_val = float(np.dot(unit_vec, query_vec))
+            if np.isfinite(cos_val):
+                sims[rec_idx] = np.float32(max(0.0, min(1.0, cos_val)))
+                valid_mask[rec_idx] = True
+
+        return sims, valid_mask, True
 
 
 def validate_semantic_weights(weights: Optional[Dict[str, Any]]) -> Dict[str, float]:

@@ -14,17 +14,42 @@ CAMPAIGN_OBJECTIVES = {
 }
 
 CATEGORY_KEYWORDS = {
-    "Technology & Gadgets": ["smartwatch", "smartphone", "laptop", "gadget", "bluetooth", "earbuds", "ai", "tech", "audio", "display"],
-    "Beauty & Skincare": ["serum", "skincare", "glow", "sunscreen", "moisturizer", "makeup", "cosmetics", "face", "skin", "radiance"],
+    "Technology & Gadgets": ["smartwatch", "smartphone", "laptop", "gadget", "bluetooth", "earbuds", "ai", "tech", "audio", "display", "keyboard", "desk", "lamp"],
+    "Beauty & Skincare": ["serum", "serums", "skincare", "glow", "sunscreen", "moisturizer", "moisturizers", "cleanser", "cleansers", "hydration", "hydrating", "barrier", "facial", "niacinamide", "ceramide", "toner", "makeup", "cosmetics", "face", "skin", "radiance"],
     "Fashion & Lifestyle": ["streetwear", "apparel", "clothing", "dress", "ootd", "style", "accessories", "ethnic", "shoes", "fashion"],
-    "Fitness & Health": ["workout", "fitness", "protein", "supplement", "gym", "wellness", "health", "exercise", "weight", "yoga"],
-    "Food & Culinary": ["recipe", "food", "organic", "snack", "culinary", "kitchen", "spices", "tea", "coffee", "baking"],
+    "Fitness & Health": ["workout", "workouts", "fitness", "protein", "supplement", "gym", "wellness", "health", "exercise", "weight", "yoga", "strength", "mobility"],
+    "Food & Culinary": ["recipe", "recipes", "food", "organic", "snack", "culinary", "kitchen", "spices", "tea", "coffee", "baking", "nutrition", "millet", "meal"],
     "Gaming & Esports": ["gaming", "esports", "keyboard", "mouse", "gpu", "headset", "console", "streamer", "pc", "rgb"],
-    "Home & Interior": ["decor", "furniture", "interior", "lighting", "room", "home", "aesthetic", "bedding", "cushion", "planter"],
+    "Home & Interior": ["decor", "furniture", "interior", "lighting", "room", "home", "aesthetic", "bedding", "cushion", "planter", "sustainable", "eco"],
     "Travel & Adventure": ["travel", "backpack", "trip", "adventure", "luggage", "vacation", "tour", "explore", "hiking", "camera"],
     "Finance & Investing": ["finance", "investing", "stocks", "mutual funds", "crypto", "credit", "money", "budget", "tax", "banking"],
     "Parenting & Family": ["baby", "kids", "toddler", "parenting", "toys", "maternity", "infant", "diaper", "family", "learning"]
 }
+
+GENERIC_PRODUCT_STOPWORDS = frozenset({
+    "the", "and", "for", "with", "from", "that", "this", "these", "those", "have",
+    "has", "had", "were", "was", "are", "been", "being", "some", "more", "most",
+    "very", "also", "only", "just", "into", "onto", "over", "under", "such",
+    "than", "then", "them", "they", "their", "there", "here", "when", "where",
+    "which", "while", "who", "whom", "whose", "will", "would", "could", "should",
+    "about", "above", "after", "before", "between", "through", "during", "without",
+    "within", "using", "used", "use", "uses", "you", "your", "yours", "our",
+    "ours", "its", "her", "his", "she", "him", "not", "but", "can", "all", "any",
+    "each", "every", "other", "another", "both", "few", "many", "much", "own",
+    "same", "way",
+    "best", "great", "good", "better", "high", "quality", "designed", "design",
+    "features", "feature", "offering", "offers", "offer", "sleek", "perfect",
+    "suitable", "ideal", "looking", "need", "needs", "want", "made", "make",
+    "makes", "new", "top", "product", "products", "item", "items", "brand",
+    "brands", "women", "woman", "men", "man", "people", "users", "user",
+    "customers", "customer", "buyers", "anyone", "everyone", "daily", "everyday",
+    "day", "days", "line", "range", "pack", "packs", "set", "kit",
+})
+
+
+def normalize_interest_tag(tag: Any) -> str:
+    """Normalizes underscore/hyphenated interest or category tags into clean spaced text."""
+    return re.sub(r"[\s_-]+", " ", str(tag or "").strip()).strip()
 
 
 def clean_text(text: Optional[str]) -> str:
@@ -39,13 +64,9 @@ def clean_text(text: Optional[str]) -> str:
 def extract_product_keywords(text: str, top_k: int = 8) -> List[str]:
     cleaned = clean_text(text)
     words = cleaned.split()
-    stopwords = {
-        "with", "from", "that", "this", "have", "were", "been", "some", "more", "very",
-        "best", "great", "designed", "features", "offering", "sleek", "perfect", "suitable"
-    }
     freq: Dict[str, int] = {}
     for w in words:
-        if w not in stopwords:
+        if w not in GENERIC_PRODUCT_STOPWORDS:
             freq[w] = freq.get(w, 0) + 1
     sorted_words = sorted(freq.items(), key=lambda x: x[1], reverse=True)
     return [w[0] for w in sorted_words[:top_k]]
@@ -76,7 +97,11 @@ def preprocess_product_input(raw_input: Dict[str, Any]) -> Dict[str, Any]:
     inferred_category = raw_category if raw_category else infer_niche_from_text(combined_desc)
     
     keywords = extract_product_keywords(combined_desc, top_k=10)
-    raw_interests = raw_input.get("target_customer_interests", []) or []
+    raw_interests = [
+        norm for item in (raw_input.get("target_customer_interests", []) or [])
+        for norm in (normalize_interest_tag(item),)
+        if norm and norm.lower() not in GENERIC_PRODUCT_STOPWORDS
+    ]
     target_interests = list(dict.fromkeys(raw_interests + keywords[:5]))
 
     # Budget validation

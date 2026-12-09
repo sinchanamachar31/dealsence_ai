@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, JSON
 from sqlalchemy.orm import relationship
 
 from backend.database.sim_db import Base
@@ -20,6 +20,11 @@ class SimCreator(Base):
     follower_count = Column(Integer, default=0)
     engagement_rate = Column(Float, default=0.0)
     is_demo_creator = Column(Boolean, default=False, index=True)
+    data_source = Column(String, default="simulated_instagram", nullable=True)
+    audience_age = Column(JSON, nullable=True)
+    audience_gender_distribution = Column(JSON, nullable=True)
+    audience_location = Column(JSON, nullable=True)
+    previous_brand_collaborations = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     contents = relationship(

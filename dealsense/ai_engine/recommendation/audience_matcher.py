@@ -1,7 +1,7 @@
 import re
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 
-_WORD_RE = re.compile(r"\w+")
+_WORD_RE = re.compile(r"[^\W_]+")
 _AGE_RANGE_RE = re.compile(r"(\d+)\s*[-–to]+\s*(\d+)")
 _AGE_PLUS_RE = re.compile(r"(\d+)\s*\+")
 
@@ -236,7 +236,7 @@ def _evaluate_audience(
             if hit:
                 matched_count += 1
                 if collect_messages:
-                    matched_names.append(t_int)
+                    matched_names.append(re.sub(r"[\s_-]+", " ", t_int).strip())
 
         overlap_pct = matched_count / len(target_interests)
         interest_score = min(100.0, max(15.0, overlap_pct * 100.0))

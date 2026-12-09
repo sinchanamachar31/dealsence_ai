@@ -1,4 +1,5 @@
 from typing import Dict, Any, List, Tuple
+from ai_engine.preprocessing.influencer_preprocessing import canonicalize_niche
 from ai_engine.preprocessing.product_preprocessing import preprocess_product_input
 
 
@@ -40,8 +41,9 @@ def analyze_product_requirements(raw_input: Dict[str, Any]) -> Dict[str, Any]:
     target_interests = preprocessed["target_customer_interests"]
 
     # Recommended niches (primary + secondary)
-    primary_niche = category
-    secondary_niches = NICHE_TAXONOMY_MAP.get(category, ["General Lifestyle"])
+    canonical_category = canonicalize_niche(category) or category
+    primary_niche = canonical_category
+    secondary_niches = NICHE_TAXONOMY_MAP.get(canonical_category, ["General Lifestyle"])
 
     # Determine recommended tier based on budget and objective
     recommended_tier, tier_reason = recommend_tier_for_budget(budget)
