@@ -26,8 +26,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 LOCAL_MODEL_DIR = str((DEALSENSE_ROOT / "ai_engine" / "artifacts" / "models" / "all-MiniLM-L6-v2").resolve())
-DEFAULT_EMBEDDING_CACHE_PATH = str(
-    (DEALSENSE_ROOT / "ai_engine" / "artifacts" / "influencer_embeddings_minilm.npz").resolve()
+DEFAULT_EMBEDDING_CACHE_PATH = resolve_dealsense_path(
+    default_relative="ai_engine/artifacts/influencer_embeddings_minilm.npz",
+    env_var="DEALSENSE_EMBEDDING_CACHE_PATH",
 )
 DEFAULT_SEMANTIC_WEIGHTS = {
     "sentence_weight": 0.60,

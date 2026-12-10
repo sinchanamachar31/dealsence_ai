@@ -1,0 +1,5 @@
+-r dealsense/requirements.txt
+
+httpx==0.28.1
+psutil==7.2.2
+pytest==8.4.2

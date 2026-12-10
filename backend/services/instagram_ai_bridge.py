@@ -79,13 +79,11 @@ def get_matching_engine() -> Any:
         dataset_path = DEALSENSE_ROOT / "ai_engine" / "datasets" / "processed" / "unified_influencers.json"
         nlp_model_path = DEALSENSE_ROOT / "ai_engine" / "artifacts" / "nlp_vectorizer.joblib"
         semantic_model_dir = DEALSENSE_ROOT / "ai_engine" / "artifacts" / "models" / "all-MiniLM-L6-v2"
-        embedding_cache_path = DEALSENSE_ROOT / "ai_engine" / "artifacts" / "influencer_embeddings_minilm.npz"
 
         _MATCHING_ENGINE = SmartMatchingEngine(
             dataset_path=str(dataset_path),
             nlp_model_path=str(nlp_model_path),
             semantic_model_path=str(semantic_model_dir) if semantic_model_dir.exists() else None,
-            embedding_cache_path=str(embedding_cache_path),
         )
         return _MATCHING_ENGINE
 
