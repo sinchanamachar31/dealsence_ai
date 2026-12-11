@@ -1,0 +1,287 @@
+.creator-table__count {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.creator-table__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.creator-table__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.creator-table__search-icon {
+  position: absolute;
+  left: 0.8rem;
+  display: inline-flex;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.creator-table__search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 0.85rem 0 2.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.creator-table__search-input:focus {
+  outline: none;
+  background-color: var(--color-bg-surface);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.creator-table__filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.creator-table__select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.creator-table__select-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.creator-table__select {
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 0.83rem;
+  cursor: pointer;
+}
+
+.creator-table__select:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.creator-table__reset-btn {
+  height: 36px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.creator-table__reset-btn:hover {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+.creator-table__scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.creator-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.creator-table thead {
+  background-color: var(--color-bg-subtle);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.creator-table th {
+  padding: 0.65rem 0.85rem;
+  white-space: nowrap;
+}
+
+.creator-table__th--numeric {
+  text-align: right;
+}
+
+.creator-table__th--numeric .creator-table__sort-btn {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.creator-table__sort-btn {
+  border: none;
+  padding: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  transition: color var(--transition-fast);
+}
+
+.creator-table__sort-btn:hover,
+.creator-table__sort-btn--active {
+  color: var(--color-navy);
+}
+
+.creator-table__sort-icon {
+  font-size: 0.76rem;
+  color: var(--color-accent);
+}
+
+.creator-table tbody tr {
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color var(--transition-fast);
+}
+
+.creator-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.creator-table tbody tr:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+.creator-table td {
+  padding: 0.82rem 0.85rem;
+  vertical-align: middle;
+  color: var(--color-text-secondary);
+}
+
+.creator-table__name {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.creator-table__username {
+  font-weight: 500;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.creator-table__niche-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  background-color: var(--color-bg-app);
+  color: var(--color-text-primary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.creator-table__numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.creator-table__followers {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.creator-table__tier-tag {
+  margin-left: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg-app);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.creator-table__engagement {
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.creator-table__location {
+  white-space: nowrap;
+}
+
+.creator-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.creator-badge--active {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.creator-badge--pending {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.creator-badge--inactive {
+  background-color: var(--color-bg-app);
+  color: var(--color-text-secondary);
+}
+
+.creator-table__empty {
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 1024px) {
+  .creator-table__controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .creator-table__search {
+    max-width: 320px;
+  }
+}

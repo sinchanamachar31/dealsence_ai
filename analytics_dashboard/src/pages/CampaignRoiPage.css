@@ -1,0 +1,93 @@
+.roi-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.roi-page__demo-banner {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-fg);
+}
+
+.roi-page__demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  background-color: var(--color-warning);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.roi-page__demo-text {
+  font-size: 0.83rem;
+  line-height: 1.45;
+  flex: 1;
+  min-width: 240px;
+}
+
+.roi-page__toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.roi-page__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.roi-page__heading {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.roi-page__subheading {
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.roi-page__kpis {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .roi-page__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .roi-page__toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .roi-page__kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1360px) {
+  .roi-page__kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}

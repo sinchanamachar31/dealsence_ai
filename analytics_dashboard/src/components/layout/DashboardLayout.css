@@ -1,0 +1,47 @@
+.dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--color-bg-app);
+}
+
+.dashboard-layout__backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--color-backdrop);
+  z-index: var(--z-backdrop);
+}
+
+.dashboard-layout__content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-layout__main {
+  flex: 1;
+  padding: var(--space-4);
+}
+
+.dashboard-layout__container {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .dashboard-layout__backdrop {
+    display: none;
+  }
+
+  .dashboard-layout__main {
+    padding: var(--space-6);
+  }
+}
+
+@media (min-width: 1200px) {
+  .dashboard-layout__main {
+    padding: var(--space-6) var(--space-8);
+  }
+}

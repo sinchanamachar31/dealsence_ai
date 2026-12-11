@@ -1,0 +1,217 @@
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: linear-gradient(180deg, #0b162c 0%, #0f1f3d 100%);
+  color: var(--color-text-sidebar);
+  display: flex;
+  flex-direction: column;
+  z-index: var(--z-sidebar);
+  transform: translateX(-100%);
+  transition: transform var(--transition-normal);
+  border-right: 1px solid var(--color-border-sidebar);
+}
+
+.sidebar--open {
+  transform: translateX(0);
+}
+
+.sidebar__header {
+  height: var(--header-height);
+  padding: 0 var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border-sidebar);
+  flex-shrink: 0;
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sidebar__logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.sidebar__brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.sidebar__title {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sidebar__subtitle {
+  color: var(--color-text-sidebar-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.sidebar__close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-sidebar);
+  transition: background-color var(--transition-fast);
+}
+
+.sidebar__close-btn:hover {
+  background-color: var(--color-bg-sidebar-hover);
+  color: #ffffff;
+}
+
+.sidebar__nav {
+  flex: 1;
+  padding: var(--space-5) var(--space-3);
+  overflow-y: auto;
+}
+
+.sidebar__section-label {
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-text-sidebar-muted);
+}
+
+.sidebar__section-label--spaced {
+  margin-top: var(--space-6);
+}
+
+.sidebar__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.sidebar__link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.65rem var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-sidebar);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.sidebar__link:hover {
+  background-color: var(--color-bg-sidebar-hover);
+  color: #ffffff;
+}
+
+.sidebar__link--active {
+  background: linear-gradient(
+    90deg,
+    rgba(37, 99, 235, 0.34) 0%,
+    rgba(37, 99, 235, 0.14) 100%
+  );
+  color: var(--color-text-sidebar-active);
+  box-shadow: inset 3px 0 0 #60a5fa;
+}
+
+.sidebar__link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-sidebar-muted);
+  flex-shrink: 0;
+}
+
+.sidebar__link:hover .sidebar__link-icon {
+  color: #e2e8f0;
+}
+
+.sidebar__link--active .sidebar__link-icon {
+  color: #93c5fd;
+}
+
+.sidebar__footer {
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border-sidebar);
+  flex-shrink: 0;
+}
+
+.sidebar__workspace-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-sidebar-elevated);
+  border: 1px solid var(--color-border-sidebar);
+}
+
+.sidebar__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+  flex-shrink: 0;
+}
+
+.sidebar__workspace-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.sidebar__workspace-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.sidebar__version {
+  font-size: 0.7rem;
+  color: var(--color-text-sidebar-muted);
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    transform: translateX(0);
+    flex-shrink: 0;
+  }
+
+  .sidebar__close-btn {
+    display: none;
+  }
+}

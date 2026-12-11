@@ -1,0 +1,102 @@
+.line-trend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.line-trend__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 0.8rem;
+}
+
+.line-trend__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.line-trend__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background-color: var(--color-navy);
+}
+
+.line-trend__total {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.line-trend__readout {
+  font-size: 0.78rem;
+  color: var(--color-navy);
+  background-color: var(--color-accent-light);
+  border: 1px solid var(--color-accent-border);
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+}
+
+.line-trend__hint {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.line-trend__canvas {
+  width: 100%;
+  overflow: hidden;
+}
+
+.line-trend__svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.line-trend__gridline {
+  stroke: var(--color-border);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+.line-trend__guide {
+  stroke: var(--color-accent-border);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.line-trend__path {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-trend__point-group {
+  cursor: pointer;
+}
+
+.line-trend__dot {
+  fill: #ffffff;
+  stroke: var(--color-navy);
+  stroke-width: 2.5;
+  transition: r var(--transition-fast);
+}
+
+.line-trend__dot--active {
+  fill: var(--color-accent);
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+.line-trend__axis-label {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  font-family: var(--font-sans);
+}

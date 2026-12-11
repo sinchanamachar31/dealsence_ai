@@ -1,0 +1,118 @@
+.risk-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.risk-detail__badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.risk-detail__disclaimer {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.risk-detail__telemetry {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: var(--space-3);
+}
+
+.risk-detail__metric {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.risk-detail__metric dt {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.risk-detail__metric dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.risk-detail__rules-heading {
+  margin: 0 0 var(--space-3) 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.risk-detail__none {
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.risk-detail__rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.risk-detail__rule-item {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.risk-detail__rule-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.risk-detail__rule-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.risk-detail__rule-pts {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  flex-shrink: 0;
+}
+
+.risk-detail__rule-exp {
+  font-size: 0.81rem;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.risk-detail__rule-meta {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}

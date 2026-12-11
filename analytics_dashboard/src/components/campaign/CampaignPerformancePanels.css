@@ -1,0 +1,245 @@
+.cmp-perf {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.cmp-perf__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmp-perf__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.72rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cmp-perf__row:first-child {
+  padding-top: 0;
+}
+
+.cmp-perf__row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.cmp-perf__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.cmp-perf__rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cmp-perf__rank--navy {
+  background-color: var(--color-tile-navy-bg);
+  color: var(--color-navy);
+}
+
+.cmp-perf__rank--teal {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.cmp-perf__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.cmp-perf__name {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmp-perf__sub {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.cmp-perf__pill {
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.18rem 0.56rem;
+  border-radius: 999px;
+}
+
+.cmp-perf__pill--navy {
+  background-color: var(--color-accent-light);
+  color: var(--color-navy);
+}
+
+.cmp-perf__pill--teal {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.completion-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.completion-card__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.completion-card__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.completion-card__stat-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+.completion-card__stat-label {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.completion-card__milestones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.completion-card__milestone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.completion-card__milestone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.completion-card__track {
+  height: 7px;
+  width: 100%;
+  background-color: var(--color-bg-app);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.completion-card__fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.completion-card__fill--success {
+  background-color: var(--color-success);
+}
+
+.completion-card__fill--info {
+  background-color: #0ea5e9;
+}
+
+.completion-card__fill--navy {
+  background-color: var(--color-accent);
+}
+
+.completion-card__fill--neutral {
+  background-color: #94a3b8;
+}
+
+.niche-perf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.niche-perf__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.niche-perf__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.83rem;
+}
+
+.niche-perf__name {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.niche-perf__badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.niche-perf__eng {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  background-color: var(--color-accent-light);
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+}
+
+.niche-perf__comp {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.niche-perf__track {
+  height: 7px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: var(--color-bg-app);
+  overflow: hidden;
+}
+
+.niche-perf__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0f294a, #2563eb);
+}
+
+@media (min-width: 900px) {
+  .cmp-perf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}

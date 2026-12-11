@@ -1,0 +1,247 @@
+.match-perf {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.match-perf__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.match-perf__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.72rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.match-perf__row:first-child {
+  padding-top: 0;
+}
+
+.match-perf__row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.match-perf__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.match-perf__rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.match-perf__rank--teal {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.match-perf__rank--navy {
+  background-color: var(--color-tile-navy-bg);
+  color: var(--color-navy);
+}
+
+.match-perf__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.match-perf__pair {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.match-perf__sub {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.match-perf__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.18rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.match-perf__score {
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 0.15rem 0.52rem;
+  border-radius: 999px;
+}
+
+.match-perf__score--teal {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.match-perf__score--navy {
+  background-color: var(--color-accent-light);
+  color: var(--color-navy);
+}
+
+.match-perf__outcome {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.outcome-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.outcome-bars__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.outcome-bars__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.83rem;
+}
+
+.outcome-bars__name {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.outcome-bars__stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.75rem;
+}
+
+.outcome-bars__won {
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.outcome-bars__lost {
+  color: var(--color-text-muted);
+}
+
+.outcome-bars__track {
+  display: flex;
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.outcome-bars__fill-won {
+  height: 100%;
+  background-color: var(--color-accent);
+}
+
+.outcome-bars__fill-lost {
+  height: 100%;
+  background-color: #cbd5e1;
+}
+
+.conversion-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.funnel-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.funnel-list__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.funnel-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.83rem;
+}
+
+.funnel-list__stage {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.funnel-list__counts {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.funnel-list__track {
+  height: 9px;
+  width: 100%;
+  background-color: var(--color-bg-app);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.funnel-list__fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.funnel-list__fill--0 {
+  background-color: #0f294a;
+}
+
+.funnel-list__fill--1 {
+  background-color: #1d4ed8;
+}
+
+.funnel-list__fill--2 {
+  background-color: #2563eb;
+}
+
+.funnel-list__fill--3 {
+  background-color: #059669;
+}
+
+@media (min-width: 900px) {
+  .match-perf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}

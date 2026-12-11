@@ -1,0 +1,142 @@
+:root {
+  /* Color Palette - Light SaaS with Navy / Blue Accents */
+  --color-bg-app: #f5f7fb;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f8fafc;
+  --color-bg-header: rgba(255, 255, 255, 0.94);
+  --color-bg-sidebar: #0b162c;
+  --color-bg-sidebar-elevated: #12213d;
+  --color-bg-sidebar-hover: rgba(148, 163, 184, 0.12);
+  --color-bg-sidebar-active: rgba(37, 99, 235, 0.22);
+
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-text-sidebar: #cbd5e1;
+  --color-text-sidebar-muted: #7e92b0;
+  --color-text-sidebar-active: #ffffff;
+
+  --color-navy: #0f294a;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-light: #eff6ff;
+  --color-accent-hover-tint: #dbeafe;
+  --color-accent-border: #bfdbfe;
+
+  --color-info: #0284c7;
+  --color-info-bg: #f0f9ff;
+  --color-success: #059669;
+  --color-success-bg: #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-danger: #dc2626;
+  --color-danger-bg: #fef2f2;
+  --color-warning: #d97706;
+  --color-warning-fg: #92400e;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-tile-navy-bg: #eef2ff;
+  --color-tile-navy-fg: #1e3a8a;
+  --color-tile-blue-bg: #eff6ff;
+  --color-tile-blue-fg: #2563eb;
+  --color-tile-indigo-bg: #eef2ff;
+  --color-tile-indigo-fg: #4338ca;
+  --color-tile-teal-bg: #f0f9ff;
+  --color-tile-teal-fg: #0369a1;
+
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-border-sidebar: rgba(255, 255, 255, 0.08);
+  --color-backdrop: rgba(11, 22, 44, 0.55);
+
+  /* Layout Dimensions */
+  --sidebar-width: 264px;
+  --header-height: 70px;
+  --content-max-width: 1440px;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Oxygen, Ubuntu, Cantarell, sans-serif;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08),
+    0 4px 10px -4px rgba(15, 23, 42, 0.05);
+
+  /* Transitions & Z-Index */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --z-sidebar: 40;
+  --z-backdrop: 30;
+  --z-header: 25;
+  --z-popover: 50;
+  --z-modal: 60;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg-app: #09101f;
+  --color-bg-surface: #111b2e;
+  --color-bg-subtle: #16233b;
+  --color-bg-header: rgba(17, 27, 46, 0.92);
+
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+
+  --color-navy: #93c5fd;
+  --color-accent: #3b82f6;
+  --color-accent-hover: #60a5fa;
+  --color-accent-light: rgba(59, 130, 246, 0.16);
+  --color-accent-hover-tint: rgba(59, 130, 246, 0.28);
+  --color-accent-border: rgba(59, 130, 246, 0.35);
+
+  --color-info: #38bdf8;
+  --color-info-bg: rgba(14, 165, 233, 0.18);
+  --color-success: #34d399;
+  --color-success-bg: rgba(16, 185, 129, 0.16);
+  --color-success-border: rgba(16, 185, 129, 0.35);
+  --color-danger: #f87171;
+  --color-danger-bg: rgba(239, 68, 68, 0.16);
+  --color-warning: #fbbf24;
+  --color-warning-fg: #fde68a;
+  --color-warning-bg: rgba(245, 158, 11, 0.16);
+  --color-warning-border: rgba(245, 158, 11, 0.35);
+
+  --color-tile-navy-bg: rgba(59, 130, 246, 0.16);
+  --color-tile-navy-fg: #93c5fd;
+  --color-tile-blue-bg: rgba(37, 99, 235, 0.2);
+  --color-tile-blue-fg: #60a5fa;
+  --color-tile-indigo-bg: rgba(99, 102, 241, 0.2);
+  --color-tile-indigo-fg: #a5b4fc;
+  --color-tile-teal-bg: rgba(14, 165, 233, 0.18);
+  --color-tile-teal-fg: #38bdf8;
+
+  --color-border: #1e2d4a;
+  --color-border-strong: #2c4066;
+  --color-backdrop: rgba(2, 6, 23, 0.72);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.48);
+}
+
+[data-density='compact'] {
+  --space-4: 0.75rem;
+  --space-5: 0.95rem;
+  --space-6: 1.1rem;
+  --space-8: 1.4rem;
+}

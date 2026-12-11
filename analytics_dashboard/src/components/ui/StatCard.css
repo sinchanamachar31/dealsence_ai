@@ -1,0 +1,109 @@
+.stat-card {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  transition:
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.stat-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.stat-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stat-card__label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.stat-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.stat-card__icon--navy {
+  background-color: var(--color-tile-navy-bg);
+  color: var(--color-tile-navy-fg);
+}
+
+.stat-card__icon--blue {
+  background-color: var(--color-tile-blue-bg);
+  color: var(--color-tile-blue-fg);
+}
+
+.stat-card__icon--indigo {
+  background-color: var(--color-tile-indigo-bg);
+  color: var(--color-tile-indigo-fg);
+}
+
+.stat-card__icon--teal {
+  background-color: var(--color-tile-teal-bg);
+  color: var(--color-tile-teal-fg);
+}
+
+.stat-card__value {
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--color-text-primary);
+}
+
+.stat-card__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.stat-card__trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.stat-card__trend--up {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.stat-card__trend--down {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.stat-card__meta {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.stat-card__subnote {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}

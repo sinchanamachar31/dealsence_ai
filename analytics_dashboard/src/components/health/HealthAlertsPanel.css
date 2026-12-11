@@ -1,0 +1,185 @@
+.health-alerts__demo-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-fg);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.health-alerts__tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: var(--space-4);
+}
+
+.health-alerts__tab {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.32rem 0.78rem;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.health-alerts__tab:hover {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+.health-alerts__tab--active {
+  background-color: var(--color-accent-light);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.health-alerts__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.health-alerts__item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.health-alerts__item:first-child {
+  padding-top: 0;
+}
+
+.health-alerts__item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.health-alerts__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.health-alerts__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.health-alert-sev {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+}
+
+.health-alert-sev--critical {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.health-alert-sev--warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.health-alert-sev--info {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.health-alerts__type {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-navy);
+}
+
+.health-alerts__service {
+  font-size: 0.74rem;
+  padding: 0.12rem 0.48rem;
+  border-radius: 6px;
+  background-color: var(--color-bg-app);
+  color: var(--color-text-secondary);
+}
+
+.health-alerts__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.health-alerts__detail {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.health-alerts__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.health-alert-status {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.52rem;
+  border-radius: 999px;
+}
+
+.health-alert-status--active {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.health-alert-status--investigating {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.health-alert-status--resolved {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.health-alerts__time {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.health-alerts__empty {
+  padding: var(--space-6);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg-subtle);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+@media (min-width: 768px) {
+  .health-alerts__item {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .health-alerts__meta {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+}

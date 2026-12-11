@@ -1,0 +1,135 @@
+.seller-activity {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.seller-activity__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.seller-activity__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.72rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.seller-activity__row:first-child {
+  padding-top: 0;
+}
+
+.seller-activity__row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.seller-activity__ranked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.seller-activity__rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background-color: var(--color-accent-light);
+  color: var(--color-accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.seller-activity__rank--navy {
+  background-color: var(--color-tile-navy-bg);
+  color: var(--color-navy);
+}
+
+.seller-activity__primary {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.seller-activity__title {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seller-activity__sub {
+  font-size: 0.77rem;
+  color: var(--color-text-muted);
+}
+
+.seller-activity__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.seller-activity__time {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.seller-activity__metric-strong {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.seller-activity__pill {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.seller-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.seller-badge--active {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.seller-badge--pending {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.seller-badge--inactive {
+  background-color: var(--color-bg-app);
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 1024px) {
+  .seller-activity {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}

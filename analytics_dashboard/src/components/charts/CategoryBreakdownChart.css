@@ -1,0 +1,78 @@
+.breakdown-chart__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.breakdown-chart__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.breakdown-chart__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.85rem;
+}
+
+.breakdown-chart__name {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.breakdown-chart__stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.breakdown-chart__count {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.breakdown-chart__share {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  min-width: 2.2rem;
+  text-align: right;
+}
+
+.breakdown-chart__growth {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-success);
+  background-color: var(--color-success-bg);
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+}
+
+.breakdown-chart__track {
+  height: 8px;
+  width: 100%;
+  background-color: var(--color-bg-app);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.breakdown-chart__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width var(--transition-normal);
+}
+
+.breakdown-chart__fill--0 {
+  background: linear-gradient(90deg, #1d4ed8, #3b82f6);
+}
+
+.breakdown-chart__fill--1 {
+  background: linear-gradient(90deg, #0f294a, #2563eb);
+}
+
+.breakdown-chart__fill--2 {
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+}
