@@ -13,22 +13,10 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
+from backend.database.creator_identity import approved_identities
+from backend.database.creator_roster import roster_by_seed_handle
 from backend.database.sim_db import SessionLocal, init_sim_db
-from backend.models.sim_models import SimActivityLog, SimComment, SimContent, SimCreator
-
-FASHION_FIRST_NAMES = [
-    "Aanya", "Ishita", "Meher", "Riya", "Zoya",
-    "Karan", "Reyansh", "Nandini", "Tanvi", "Aryan",
-    "Suhana", "Vedant", "Khushi", "Devika", "Rohan",
-    "Niharika", "Pranav", "Simran", "Aditi", "Yash",
-]
-
-FASHION_LAST_NAMES = [
-    "Kapoor", "Malhotra", "Mehta", "Bhatia", "Sethi",
-    "Sharma", "Kulkarni", "Joshi", "Agarwal", "Chopra",
-    "Bansal", "Arora", "Tandon", "Deshmukh", "Khurana",
-    "Oberoi", "Sood", "Gill", "Nanda", "Bajaj",
-]
+from backend.models.sim_models import SimActivityLog, SimComment, SimContent, SimCreator, SimUsername
 
 FASHION_BIOS = [
     "Minimalist capsule wardrobes, breathable linen outfits, and everyday Indian streetwear styling.",
@@ -89,11 +77,17 @@ def seed_fashion_creators(
         db = sim_db
 
     try:
-        existing_handles = {
-            row[0].lower()
-            for row in db.query(SimCreator.handle).all()
-            if row and row[0]
-        }
+        if not 0 <= count <= 20:
+            raise ValueError("The reviewed fashion seed contains up to 20 creators")
+        roster = roster_by_seed_handle()
+        approved = approved_identities()
+        existing = {r.id: r for r in db.query(SimCreator.id, SimCreator.handle, SimCreator.previous_handle)}
+        modes = {r.handle == approved[r.id].handle for r in existing.values() if r.id in approved}
+        if len(modes) > 1:
+            raise ValueError("Mixed creator identity generations in fashion seed")
+        final_roster = modes == {True}
+        existing_handles = {h.lower() for row in existing.values()
+                            for h in (row.handle, row.previous_handle) if h}
         existing_slugs = {
             row[0]
             for row in db.query(SimContent.content_slug).all()
@@ -107,21 +101,15 @@ def seed_fashion_creators(
         base_anchor = datetime(2026, 11, 20, 12, 0, 0)
 
         for idx in range(1, count + 1):
-            handle = f"@community.fashion{idx:02d}"
-            if handle.lower() in existing_handles:
-                # Guarantee consistent label even if already present
-                existing_obj = (
-                    db.query(SimCreator)
-                    .filter(SimCreator.handle == handle)
-                    .first()
-                )
-                if existing_obj is not None and not existing_obj.data_source:
-                    existing_obj.data_source = "simulated_instagram"
+            identity = roster[f"@community.fashion{idx:02d}"]
+            public = approved[identity.creator_id]
+            handle = public.handle if final_roster else identity.new_username
+            prior = existing.get(identity.creator_id)
+            if prior and (prior.handle, prior.previous_handle) == (handle, identity.previous_handle):
                 continue
-
-            first = FASHION_FIRST_NAMES[(idx - 1) % len(FASHION_FIRST_NAMES)]
-            last = FASHION_LAST_NAMES[(idx - 1) % len(FASHION_LAST_NAMES)]
-            bio = FASHION_BIOS[(idx - 1) % len(FASHION_BIOS)]
+            if prior or handle in existing_handles or identity.old_username in existing_handles:
+                raise ValueError(f"Unexpected fashion seed ownership for creator {identity.creator_id}")
+            bio = public.bio if final_roster else FASHION_BIOS[(idx - 1) % len(FASHION_BIOS)]
 
             # Spread across nano (<10k), micro (10k-100k), and macro (100k-250k) tiers
             if idx <= 6:
@@ -148,8 +136,11 @@ def seed_fashion_creators(
             collabs = rng.sample(FASHION_COLLAB_BRANDS, k=rng.randint(1, 3))
 
             creator = SimCreator(
+                id=identity.creator_id,
                 handle=handle,
-                display_name=f"{first} {last}",
+                display_name=public.display_name if final_roster else identity.full_name,
+                previous_handle=identity.previous_handle,
+                is_active=False,
                 login_email=f"community.fashion{idx:02d}@example.com",
                 niche="Fashion & Lifestyle",
                 platform="instagram",
@@ -179,6 +170,10 @@ def seed_fashion_creators(
             )
             db.add(creator)
             db.flush()
+
+            if final_roster:
+                db.add_all(SimUsername(username_key=key, creator_id=cid, canonical=canonical, provenance=source)
+                           for key, cid, canonical, source in public.claims(identity))
             existing_handles.add(handle.lower())
             added_creators += 1
 

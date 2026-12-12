@@ -149,3 +149,7 @@ export function getRiskTone(riskLevel = '') {
   if (text.includes('high') || text.includes('caution')) return 'high';
   return 'neutral';
 }
+
+export function creatorReference(creator) {
+  return creator?.id != null ? 'ig_sim_' + creator.id : (creator?.handle || '');
+}

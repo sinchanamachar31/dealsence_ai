@@ -1133,16 +1133,16 @@ class TestInstagramMigrationAndIntegration(unittest.TestCase):
             fashion_rows = [r for r in all_rows if r.niche == "Fashion & Lifestyle"]
             self.assertEqual(len(fashion_rows), 20)
             self.assertTrue(all(r.data_source == "simulated_instagram" for r in fashion_rows))
+            self.assertTrue(all(not r.is_active and len(r.contents) >= 3 for r in fashion_rows))
+            self.assertTrue(all(not r.handle.startswith("@community.") for r in all_rows))
         finally:
             db.close()
 
-        # Verify adapted creators endpoint exposes data_source and all 120 creators cleanly
+        # Archived fashion stays in SQLite and out of public discovery.
         listed = self.client.get("/api/instagram/creators?limit=150").json()
-        self.assertEqual(listed["count"], 120)
-        listed_fashion = [c for c in listed["creators"] if c["canonical_niche"] == "Fashion & Lifestyle"]
-        self.assertEqual(len(listed_fashion), 20)
-        self.assertTrue(all(c["data_source"] == "simulated_instagram" for c in listed_fashion))
-        self.assertTrue(all(c["post_count"] >= 3 for c in listed_fashion))
+        self.assertEqual(listed["count"], 100)
+        self.assertTrue(all(c["canonical_niche"] != "Fashion & Lifestyle" for c in listed["creators"]))
+        self.assertEqual(self.client.get("/api/instagram/creators/ig_sim_101").status_code, 404)
 
         fashion_product = {
             "product_name": "LinenBlend Everyday Kurtis & Streetwear Capsule",
@@ -1168,7 +1168,7 @@ class TestInstagramMigrationAndIntegration(unittest.TestCase):
             if mode == "instagram_backend":
                 self.assertTrue(all(r["candidate_source"] == "instagram_backend" for r in recs))
                 self.assertTrue(all(r["data_source"] == "simulated_instagram" for r in recs))
-                self.assertTrue(any(r["content_niche"] == "Fashion & Lifestyle" for r in recs[:5]))
+                self.assertTrue(all(r["content_niche"] != "Fashion & Lifestyle" for r in recs))
             elif mode == "synthetic_dataset":
                 self.assertTrue(all(r["candidate_source"] == "synthetic_dataset" for r in recs))
                 self.assertTrue(all(r["data_source"] == "synthetic" for r in recs))
@@ -1193,7 +1193,11 @@ class TestInstagramMigrationAndIntegration(unittest.TestCase):
             )
             self.assertEqual(perf_resp.status_code, 200)
             pdata = perf_resp.json()
-            self.assertGreaterEqual(len(pdata["results"]), 5)
+            if mode == "instagram_backend":
+                self.assertEqual(pdata["results"], [])
+            else:
+                self.assertGreaterEqual(len(pdata["results"]), 5)
+                self.assertTrue(all(r["candidate_source"] == "synthetic_dataset" for r in pdata["results"]))
             for item in pdata["results"]:
                 self.assertIsNotNone(item["metrics"]["consistency"]["score"])
                 if item["candidate_source"] == "instagram_backend":

@@ -1,18 +1,21 @@
+from itertools import islice
 import secrets
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload, selectinload
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 from backend.database.sim_db import get_sim_db as get_db
 from backend.models.sim_models import (
-    SimActivityLog,
     SimComment,
     SimContent,
     SimCreator,
 )
+
+from backend.services.simulation_feed import diversified_content_ids
+from backend.services.username_registry import resolve_creator
 
 
 router = APIRouter(prefix="/api/sim", tags=["Simulation"])
@@ -53,11 +56,14 @@ def _content_payload(content, include_creator=False):
     }
     if include_creator:
         payload["creator"] = {
+            "id": content.creator.id,
             "handle": content.creator.handle,
             "display_name": content.creator.display_name,
             "niche": content.creator.niche,
             "avatar_url": content.creator.avatar_url,
             "is_demo_creator": content.creator.is_demo_creator,
+            "is_active": content.creator.is_active,
+            "spotlight_order": content.creator.spotlight_order,
         }
     return payload
 
@@ -75,6 +81,8 @@ def _creator_payload(creator, include_contents=False):
         "follower_count": creator.follower_count,
         "engagement_rate": creator.engagement_rate,
         "is_demo_creator": creator.is_demo_creator,
+        "is_active": creator.is_active,
+        "spotlight_order": creator.spotlight_order,
         "data_source": getattr(creator, "data_source", None) or "simulated_instagram",
         "audience_age": creator.audience_age,
         "audience_gender_distribution": creator.audience_gender_distribution,
@@ -99,7 +107,7 @@ def list_creators(
     demo_only: bool | None = None,
     include_contents: bool = False,
 ):
-    query = db.query(SimCreator)
+    query = db.query(SimCreator).filter(SimCreator.is_active.is_(True))
     if include_contents:
         query = query.options(
             selectinload(SimCreator.contents).selectinload(SimContent.comments)
@@ -122,6 +130,7 @@ def list_creators(
     creators = query.order_by(
         SimCreator.is_demo_creator.desc(),
         SimCreator.follower_count.desc(),
+        SimCreator.id.asc(),
     ).limit(limit).all()
     return [
         _creator_payload(creator, include_contents=include_contents)
@@ -152,16 +161,22 @@ def demo_register(auth_request: DemoAuthRequest):
     return _demo_session(auth_request)
 
 
+@router.get("/spotlight")
+def get_spotlight(db: Session = Depends(get_db)):
+    creators = (
+        db.query(SimCreator)
+        .filter(SimCreator.is_active.is_(True), SimCreator.is_demo_creator.is_(True),
+                SimCreator.spotlight_order.is_not(None))
+        .order_by(SimCreator.spotlight_order, SimCreator.id)
+        .all()
+    )
+    return [_creator_payload(creator) for creator in creators]
+
+
 @router.get("/creators/{handle}")
 def get_creator(handle: str, db: Session = Depends(get_db)):
-    normalized_handle = handle if handle.startswith("@") else f"@{handle}"
-    creator = (
-        db.query(SimCreator)
-        .options(
-            selectinload(SimCreator.contents).selectinload(SimContent.comments)
-        )
-        .filter(SimCreator.handle == normalized_handle)
-        .first()
+    creator = resolve_creator(
+        db, handle, options=(selectinload(SimCreator.contents).selectinload(SimContent.comments),)
     )
     if creator is None:
         raise HTTPException(status_code=404, detail="Creator not found")
@@ -173,34 +188,50 @@ def get_feed(
     demo_only: bool = True,
     niche: str | None = None,
     media_type: str | None = None,
-    limit: int = 50,
+    limit: int = Query(default=50, ge=1, le=5000),
+    offset: int = Query(default=0, ge=0),
+    through_id: int | None = Query(default=None, ge=1),
     db: Session = Depends(get_db),
 ):
     query = (
-        db.query(SimContent)
+        db.query(SimContent.id, SimContent.creator_id)
         .join(SimCreator)
-        .options(
-            joinedload(SimContent.creator),
-            selectinload(SimContent.comments),
-        )
+        .filter(SimCreator.is_active.is_(True))
     )
+    if through_id is not None:
+        query = query.filter(SimContent.id <= through_id)
     if demo_only:
         query = query.filter(SimCreator.is_demo_creator.is_(True))
     if niche is not None:
         query = query.filter(SimCreator.niche == niche)
     if media_type is not None:
         query = query.filter(SimContent.media_type == media_type)
-    contents = query.order_by(SimContent.posted_at.desc()).limit(limit).all()
-    return [_content_payload(content, include_creator=True) for content in contents]
+    chronological = query.order_by(SimContent.posted_at.desc(), SimContent.id.desc()).yield_per(128)
+    ids = list(islice(diversified_content_ids(chronological), offset, offset + limit))
+    if not ids:
+        return []
+    contents = (
+        db.query(SimContent)
+        .options(joinedload(SimContent.creator), selectinload(SimContent.comments))
+        .filter(SimContent.id.in_(ids), SimContent.creator.has(SimCreator.is_active.is_(True)))
+        .all()
+    )
+    by_id = {content.id: content for content in contents}
+    return [_content_payload(by_id[content_id], include_creator=True) for content_id in ids if content_id in by_id]
 
 
 @router.get("/stats")
 def get_stats(db: Session = Depends(get_db)):
+    total, active, demos = db.query(
+        func.count(SimCreator.id),
+        func.count(SimCreator.id).filter(SimCreator.is_active.is_(True)),
+        func.count(SimCreator.id).filter(SimCreator.is_active.is_(True), SimCreator.is_demo_creator.is_(True)),
+    ).one()
     return {
-        "demo_creators": db.query(SimCreator)
-        .filter(SimCreator.is_demo_creator.is_(True))
-        .count(),
-        "total_creators": db.query(SimCreator).count(),
+        "demo_creators": demos,
+        "active_creators": active,
+        "inactive_creators": total - active,
+        "total_creators": total,
         "total_contents": db.query(SimContent).count(),
         "total_comments": db.query(SimComment).count(),
     }

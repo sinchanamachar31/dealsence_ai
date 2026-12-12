@@ -4,8 +4,8 @@ import App from '../../App';
 const MOCK_CREATORS = [
   {
     id: 2,
-    handle: '@meera.glowlab',
-    display_name: 'Meera GlowLab',
+    handle: '@kiara.in.daylight',
+    display_name: 'Kiara Sethi',
     niche: 'Clean Skincare & Beauty',
     follower_count: 42000,
     engagement_rate: 4.1,
@@ -15,7 +15,7 @@ const MOCK_CREATORS = [
   },
   {
     id: 4,
-    handle: '@kabir.desksetup',
+    handle: '@vihaan.oneport',
     display_name: 'Kabir DeskSetup',
     niche: 'Tech & Student Productivity',
     follower_count: 35000,
@@ -38,6 +38,8 @@ beforeEach(() => {
   global.fetch = jest.fn((url) => {
     const u = String(url);
     if (u.includes('/api/sim/feed')) return mockResponse([]);
+    if (u.includes('/api/sim/stats')) return mockResponse({ active_creators: 100 });
+    if (u.includes('/api/sim/spotlight')) return mockResponse([]);
     if (u.includes('/api/sim/creators')) return mockResponse(MOCK_CREATORS);
     if (u.includes('/api/instagram/health')) {
       return mockResponse({
@@ -71,8 +73,8 @@ beforeEach(() => {
             candidate_source: 'instagram_backend',
             data_source_type: 'SIMULATED',
             data_source: 'simulated_instagram',
-            instagram_handle: '@meera.glowlab',
-            name: 'Meera GlowLab',
+            instagram_handle: '@kiara.in.daylight',
+            name: 'Kiara Sethi',
             content_niche: 'Clean Skincare & Beauty',
             followers: 42000,
             follower_tier: 'micro',
@@ -126,8 +128,8 @@ beforeEach(() => {
       const singleEval = {
         rank: 1,
         influencer_id: 'ig_sim_2',
-        instagram_handle: '@meera.glowlab',
-        name: 'Meera GlowLab',
+        instagram_handle: '@kiara.in.daylight',
+        name: 'Kiara Sethi',
         content_niche: 'Clean Skincare & Beauty',
         follower_tier: 'micro',
         followers: 42000,
@@ -182,8 +184,8 @@ beforeEach(() => {
       return mockResponse({
         creator: {
           influencer_id: 'ig_sim_2',
-          instagram_handle: '@meera.glowlab',
-          name: 'Meera GlowLab',
+          instagram_handle: '@kiara.in.daylight',
+          name: 'Kiara Sethi',
           content_niche: 'Clean Skincare & Beauty',
           followers: 42000,
           candidate_source: 'instagram_backend',
@@ -242,11 +244,11 @@ beforeEach(() => {
     }
     if (u.includes('/api/instagram/compare')) {
       return mockResponse({
-        influencer_a: { handle: '@meera.glowlab', tier: 'micro', match_score: 79.9, cost: 41500, price_is_estimated: true, trust_risk_level: 'Moderate Attention' },
-        influencer_b: { handle: '@kabir.desksetup', tier: 'micro', match_score: 57.5, cost: 36500, price_is_estimated: true, trust_risk_level: 'Moderate Attention' },
-        comparison_verdict: '@meera.glowlab ranked higher by +22.4 points',
+        influencer_a: { handle: '@kiara.in.daylight', tier: 'micro', match_score: 79.9, cost: 41500, price_is_estimated: true, trust_risk_level: 'Moderate Attention' },
+        influencer_b: { handle: '@vihaan.oneport', tier: 'micro', match_score: 57.5, cost: 36500, price_is_estimated: true, trust_risk_level: 'Moderate Attention' },
+        comparison_verdict: '@kiara.in.daylight ranked higher by +22.4 points',
         component_differences: { niche_diff: 61.0, audience_diff: 0.0, engagement_diff: -4.4, budget_diff: 0.0, location_diff: 0.0 },
-        differentiating_factors: ['@meera.glowlab has stronger niche relevance (+61.0)'],
+        differentiating_factors: ['@kiara.in.daylight has stronger niche relevance (+61.0)'],
         product_evaluated: 'GlowVeda Vitamin C Serum',
         candidate_source: 'combined',
       });
@@ -311,7 +313,7 @@ test('preserves existing Instagram navigation and integrates all 5 DealSense AI 
 
   // Existing Instagram navigation & Home Feed preserved
   expect(screen.getByRole('button', { name: 'Home Feed' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Explore 100 Creators' })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Explore 100 Creators' })).toBeInTheDocument();
   expect(await screen.findByRole('heading', { name: 'Good things, shared.' })).toBeInTheDocument();
 
   // Open DealSense AI workspace
@@ -319,7 +321,7 @@ test('preserves existing Instagram navigation and integrates all 5 DealSense AI 
   expect(await screen.findByRole('heading', { name: /Creator Intelligence/i })).toBeInTheDocument();
 
   // 1. Recommendations
-  fireEvent.click(screen.getByRole('button', { name: 'Find Recommended Creators' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Find Recommended Creators' }));
   expect(await screen.findByText('@neha_59_1113')).toBeInTheDocument();
   expect(screen.getByText('SIMULATED INSTAGRAM')).toBeInTheDocument();
   expect(screen.getByText('SYNTHETIC')).toBeInTheDocument();
@@ -338,7 +340,7 @@ test('preserves existing Instagram navigation and integrates all 5 DealSense AI 
   // 4. Creator Comparison
   fireEvent.click(screen.getByRole('tab', { name: /4\. Creator Comparison/i }));
   fireEvent.click(screen.getByRole('button', { name: 'Compare Creators' }));
-  expect(await screen.findByText('@meera.glowlab ranked higher by +22.4 points')).toBeInTheDocument();
+  expect(await screen.findByText('@kiara.in.daylight ranked higher by +22.4 points')).toBeInTheDocument();
 
   // 5. Campaign Optimizer
   fireEvent.click(screen.getByRole('tab', { name: /5\. Campaign Optimizer/i }));
@@ -362,8 +364,8 @@ test('recommendations support source filters, niche filter, search, pagination, 
           data_source_type: src === 'synthetic_dataset' ? 'SYNTHETIC' : 'SIMULATED',
           data_source: src === 'synthetic_dataset' ? 'synthetic' : 'simulated_instagram',
           is_synthetic: src === 'synthetic_dataset',
-          instagram_handle: src === 'synthetic_dataset' ? '@neha_59_1113' : '@meera.glowlab',
-          name: src === 'synthetic_dataset' ? 'Neha Chopra' : 'Meera GlowLab',
+          instagram_handle: src === 'synthetic_dataset' ? '@neha_59_1113' : '@kiara.in.daylight',
+          name: src === 'synthetic_dataset' ? 'Neha Chopra' : 'Kiara Sethi',
           content_niche: 'Beauty & Skincare',
           followers: 42000,
           follower_tier: 'micro',
@@ -427,7 +429,7 @@ test('recommendations support source filters, niche filter, search, pagination, 
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'DealSense AI' }));
 
-  expect(await screen.findByText('@meera.glowlab')).toBeInTheDocument();
+  expect(await screen.findByText('@kiara.in.daylight')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'All Sources' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Simulated Instagram' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Synthetic' })).toBeInTheDocument();

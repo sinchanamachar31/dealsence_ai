@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { creatorReference } from './dsFormatters';
 import './dealsense.css';
 import { fetchAiHealth } from '../../api';
 import { DEFAULT_PRODUCT_BRIEF, formatNumber } from './dsFormatters';
@@ -29,12 +30,12 @@ function DealSenseWorkspace({
 
   // Cross-tab context state
   const [selectedCreatorId, setSelectedCreatorId] = useState(
-    initialCreatorHandle || creators[0]?.handle || ''
+    initialCreatorHandle || creatorReference(creators[0]) || ''
   );
   const [selectedCandidateSource, setSelectedCandidateSource] = useState('combined');
   const [selectedTrustCreator, setSelectedTrustCreator] = useState(null);
-  const [compareCreatorA, setCompareCreatorA] = useState(creators[0]?.handle || '');
-  const [compareCreatorB, setCompareCreatorB] = useState(creators[1]?.handle || '');
+  const [compareCreatorA, setCompareCreatorA] = useState(creatorReference(creators[0]) || '');
+  const [compareCreatorB, setCompareCreatorB] = useState(creatorReference(creators[1]) || '');
 
   useEffect(() => {
     if (initialSubTab) {

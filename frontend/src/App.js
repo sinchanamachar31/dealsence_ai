@@ -6,19 +6,15 @@ import DealSenseWorkspace from './components/dealsense/DealSenseWorkspace';
 import {
   demoLogin,
   demoRegister,
+  fetchActiveCreatorCount,
   fetchCreatorProfile,
   fetchCreators,
   fetchFeed,
+  fetchSpotlight,
   resolveMediaUrl,
 } from './api';
 
-const SPOTLIGHT_HANDLES = [
-  '@ananya_rao',
-  '@meera_shah',
-  '@rohan_mehta',
-  '@kabir_verma',
-  '@tara_iyer',
-];
+const isSpotlightCreator = (creator) => creator.is_demo_creator && creator.spotlight_order != null;
 
 function CreatorAvatar({ creator = {}, size = 'medium', story = false }) {
   const safeCreator = creator && typeof creator === 'object' ? creator : {};
@@ -49,6 +45,9 @@ function App() {
   const [creators, setCreators] = useState([]);
   const [searchCreators, setSearchCreators] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [spotlight, setSpotlight] = useState({ status: 'loading', creators: [] });
+  const [spotlightRetry, setSpotlightRetry] = useState(0);
+  const [activeCount, setActiveCount] = useState(null);
   const [currentView, setCurrentView] = useState('home');
   const [dealSenseSubTab, setDealSenseSubTab] = useState('recommendations');
   const [dealSenseCreator, setDealSenseCreator] = useState('');
@@ -139,12 +138,28 @@ function App() {
     };
   }, [searchQuery]);
 
-  const spotlightCreators = useMemo(
-    () => SPOTLIGHT_HANDLES
-      .map((handle) => creators.find((creator) => creator.handle === handle))
-      .filter(Boolean),
-    [creators],
-  );
+  useEffect(() => {
+    let active = true;
+    setSpotlight({ status: 'loading', creators: [] });
+    fetchSpotlight()
+      .then((results) => {
+        if (active) setSpotlight({ status: 'success', creators: results });
+      })
+      .catch(() => {
+        if (active) setSpotlight({ status: 'error', creators: [] });
+      });
+    return () => { active = false; };
+  }, [spotlightRetry]);
+
+  useEffect(() => {
+    let active = true;
+    fetchActiveCreatorCount()
+      .then((count) => { if (active) setActiveCount(count); })
+      .catch(() => { if (active) setActiveCount(null); });
+    return () => { active = false; };
+  }, [reloadKey, currentView]);
+
+  const exploreLabel = activeCount == null ? 'Explore Creators' : `Explore ${activeCount} Creators`;
 
   const matchingPosts = useMemo(() => {
     const query = searchQuery.trim().replace(/^@/, '').toLowerCase();
@@ -234,7 +249,7 @@ function App() {
   const openCreator = async (creatorOrHandle) => {
     const handle = typeof creatorOrHandle === 'string'
       ? creatorOrHandle
-      : creatorOrHandle?.handle;
+      : String(creatorOrHandle?.id ?? creatorOrHandle?.handle ?? '');
     if (!handle) {
       return;
     }
@@ -245,13 +260,13 @@ function App() {
     try {
       setSelectedCreator(await fetchCreatorProfile(handle));
     } catch (error) {
-      const knownCreator = creators.find((creator) => creator.handle === handle);
+      const knownCreator = creators.find((creator) => String(creator.id) === handle || creator.handle === handle);
       setProfileError(error.message || 'This profile could not be loaded.');
       if (knownCreator) {
         setSelectedCreator({
           ...knownCreator,
           contents: feed
-            .filter((post) => post.creator?.handle === handle)
+            .filter((post) => String(post.creator?.id) === handle || post.creator?.handle === handle)
             .map(({ creator, ...content }) => content),
         });
       }
@@ -337,7 +352,7 @@ function App() {
             className={currentView === 'explore' ? 'is-active' : ''}
             onClick={openExplore}
           >
-            Explore 100 Creators
+            {exploreLabel}
           </button>
           <button
             className={currentView === 'dealsense' ? 'is-active' : ''}
@@ -371,7 +386,7 @@ function App() {
                   <button
                     className="sim-search-result"
                     key={creator.id || creator.handle}
-                    onClick={() => { setSearchQuery(''); openCreator(creator.handle); }}
+                    onClick={() => { setSearchQuery(''); openCreator(creator); }}
                   >
                     <CreatorAvatar creator={creator} size="small" />
                     <span><strong>{creator.handle}</strong><small>{creator.niche}</small></span>
@@ -430,7 +445,7 @@ function App() {
                 <p>Discover thoughtful ideas, makers, and everyday inspiration.</p>
               </div>
               <button className="sim-welcome-link" onClick={openExplore}>
-                Meet all 100 creators <span>→</span>
+                {activeCount == null ? 'Meet the creators' : `Meet all ${activeCount} creators`} <span>→</span>
               </button>
             </section>
 
@@ -440,24 +455,33 @@ function App() {
                   <span className="sim-eyebrow">CURATED FOR YOU</span>
                   <h2>Spotlight Creators</h2>
                 </div>
-                <button className="sim-text-link" onClick={openExplore}>Explore all 100 →</button>
+                <button className="sim-text-link" onClick={openExplore}>{activeCount == null ? 'Explore all creators' : `Explore all ${activeCount}`} →</button>
               </div>
               <div className="sim-spotlight-strip">
-                {spotlightCreators.map((creator) => (
+                {spotlight.creators.map((creator) => (
                   <button
                     className="sim-spotlight-card"
-                    key={creator.handle}
-                    onClick={() => openCreator(creator.handle)}
+                    key={creator.id}
+                    onClick={() => openCreator(creator)}
                   >
                     <CreatorAvatar creator={creator} size="large" story />
-                    <strong>{creator.handle}</strong>
+                    <strong>{creator.display_name}</strong>
+                    <span>{creator.handle}</span>
                     <span>{creator.niche}</span>
                   </button>
                 ))}
-                {spotlightCreators.length === 0 && !creatorError && (
-                  <p className="sim-muted">Loading spotlight creators...</p>
+                {spotlight.status === 'loading' && <p role="status">Loading spotlight creators...</p>}
+                {spotlight.status === 'success' && spotlight.creators.length === 0 && (
+                  <p className="sim-muted">No spotlight creators are available.</p>
                 )}
-                {creatorError && <p className="sim-muted">{creatorError}</p>}
+                {spotlight.status === 'error' && (
+                  <div role="alert">
+                    <p>Spotlight creators could not be loaded.</p>
+                    <button className="sim-text-link" onClick={() => setSpotlightRetry((value) => value + 1)}>
+                      Retry spotlight
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -507,26 +531,26 @@ function App() {
           <section className="sim-directory">
             <div className="sim-page-heading">
               <span className="sim-eyebrow">FIND YOUR NEXT FOLLOW</span>
-              <h1>Explore 100 Creators</h1>
+              <h1>{exploreLabel}</h1>
               <p>Browse every creator across food, beauty, fitness, tech, and thoughtful home living.</p>
             </div>
             {creatorError && <div className="sim-empty-state">{creatorError}</div>}
             <div className="sim-directory-grid">
               {filteredDirectory.map((creator) => (
-                <article className="sim-creator-card" key={creator.handle}>
-                  <button className="sim-creator-card-main" onClick={() => openCreator(creator.handle)}>
-                    <CreatorAvatar creator={creator} size="large" story={SPOTLIGHT_HANDLES.includes(creator.handle)} />
+                <article className="sim-creator-card" key={creator.id ?? creator.handle}>
+                  <button className="sim-creator-card-main" onClick={() => openCreator(creator)}>
+                    <CreatorAvatar creator={creator} size="large" story={isSpotlightCreator(creator)} />
                     <span className="sim-creator-card-name">
                       <strong>{creator.handle}</strong>
                       <small>{creator.display_name}</small>
                     </span>
-                    {SPOTLIGHT_HANDLES.includes(creator.handle) && (
+                    {isSpotlightCreator(creator) && (
                       <span className="sim-spotlight-badge">SPOTLIGHT</span>
                     )}
                     <span className="sim-creator-card-niche">{creator.niche}</span>
                     <span className="sim-creator-card-followers">{formatCount(creator.follower_count)} followers</span>
                   </button>
-                  <button className="sim-button sim-button--outline" onClick={() => openCreator(creator.handle)}>
+                  <button className="sim-button sim-button--outline" onClick={() => openCreator(creator)}>
                     View profile
                   </button>
                 </article>
@@ -554,12 +578,12 @@ function App() {
                   <CreatorAvatar
                     creator={selectedCreator}
                     size="profile"
-                    story={SPOTLIGHT_HANDLES.includes(selectedCreator.handle)}
+                    story={isSpotlightCreator(selectedCreator)}
                   />
                   <div className="sim-profile-details">
                     <div className="sim-profile-name-row">
                       <h1>{selectedCreator.handle}</h1>
-                      {SPOTLIGHT_HANDLES.includes(selectedCreator.handle) && (
+                      {isSpotlightCreator(selectedCreator) && (
                         <span className="sim-spotlight-badge">✦ SPOTLIGHT</span>
                       )}
                     </div>
@@ -572,25 +596,25 @@ function App() {
                     <p className="sim-profile-bio">{selectedCreator.bio}</p>
                     <span className="sim-niche-pill">{selectedCreator.niche}</span>
                     <button
-                      className={`sim-button ${following[selectedCreator.handle] ? 'sim-button--following' : 'sim-button--primary'}`}
+                      className={`sim-button ${following[selectedCreator.id ?? selectedCreator.handle] ? 'sim-button--following' : 'sim-button--primary'}`}
                       onClick={() => setFollowing((current) => ({
                         ...current,
-                        [selectedCreator.handle]: !current[selectedCreator.handle],
+                        [selectedCreator.id ?? selectedCreator.handle]: !current[selectedCreator.id ?? selectedCreator.handle],
                       }))}
                     >
-                      {following[selectedCreator.handle] ? 'Following' : 'Follow'}
+                      {following[selectedCreator.id ?? selectedCreator.handle] ? 'Following' : 'Follow'}
                     </button>
                     <button
                       className="sim-button sim-button--outline"
                       style={{ marginLeft: 8 }}
-                      onClick={() => openDealSense('trust', selectedCreator.handle)}
+                      onClick={() => openDealSense('trust', selectedCreator.id ? `ig_sim_${selectedCreator.id}` : selectedCreator.handle)}
                     >
                       Trust Radar
                     </button>
                     <button
                       className="sim-button sim-button--outline"
                       style={{ marginLeft: 8 }}
-                      onClick={() => openDealSense('performance', selectedCreator.handle)}
+                      onClick={() => openDealSense('performance', selectedCreator.id ? `ig_sim_${selectedCreator.id}` : selectedCreator.handle)}
                     >
                       Performance Intel
                     </button>
@@ -738,7 +762,7 @@ function App() {
               <aside className="sim-theater-info">
                 <div className="sim-theater-creator">
                   <CreatorAvatar creator={theaterItem.creator || {}} size="small" story />
-                  <button onClick={() => { setTheaterItem(null); openCreator(theaterItem.creator?.handle); }}>
+                  <button onClick={() => { setTheaterItem(null); openCreator(theaterItem.creator); }}>
                     {theaterItem.creator?.handle || '@creator'}
                   </button>
                 </div>

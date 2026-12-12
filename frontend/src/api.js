@@ -91,6 +91,20 @@ export function fetchFeed() {
     .then((data) => expectArray(data, 'feed').map(normalizeContent));
 }
 
+export function fetchSpotlight() {
+  return requestJson('/api/sim/spotlight')
+    .then((data) => expectArray(data, 'spotlight').map(normalizeCreator));
+}
+
+export function fetchActiveCreatorCount() {
+  return requestJson('/api/sim/stats').then((data) => {
+    if (!Number.isInteger(data?.active_creators) || data.active_creators < 0) {
+      throw new Error('The active creator count is unavailable.');
+    }
+    return data.active_creators;
+  });
+}
+
 export function fetchCreators(search = '') {
   const params = new URLSearchParams({ limit: '120' });
   if (typeof search === 'string' && search.trim()) {

@@ -128,17 +128,22 @@ function RecommendationsView({
     runRecommendations({ pageOverride: 1 });
   }, [runRecommendations]);
 
-  // Debounce live search updates after initial mount.
+  const previousSearch = useRef(searchQuery);
+  const latestRecommendations = useRef(runRecommendations);
   useEffect(() => {
-    if (!didMountRef.current) {
+    latestRecommendations.current = runRecommendations;
+  }, [runRecommendations]);
+
+  useEffect(() => {
+    if (previousSearch.current === searchQuery) {
       return undefined;
     }
+    previousSearch.current = searchQuery;
     const timer = window.setTimeout(() => {
       setPage(1);
-      runRecommendations({ searchOverride: searchQuery, pageOverride: 1 });
+      latestRecommendations.current({ searchOverride: searchQuery, pageOverride: 1 });
     }, 260);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery]);
 
   const handleSubmit = (e) => {
@@ -639,14 +644,14 @@ function RecommendationsView({
                         <button
                           type="button"
                           className="sim-button sim-button--outline"
-                          onClick={() => onInspectTrust(rec.instagram_handle, rec)}
+                          onClick={() => onInspectTrust(rec.influencer_id || rec.instagram_handle, rec)}
                         >
                           Trust Radar
                         </button>
                         <button
                           type="button"
                           className="sim-button sim-button--primary"
-                          onClick={() => onSelectForCompare(rec.instagram_handle)}
+                          onClick={() => onSelectForCompare(rec.influencer_id || rec.instagram_handle)}
                         >
                           Compare
                         </button>

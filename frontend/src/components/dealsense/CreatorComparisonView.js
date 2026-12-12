@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { compareCreators } from '../../api';
 import ProductBriefForm from './ProductBriefForm';
 import {
+  creatorReference,
   formatCurrencyInr,
   formatScore,
   getDataOriginMeta,
@@ -18,8 +19,8 @@ function CreatorComparisonView({
   onInspectTrust,
   onInspectPerformance,
 }) {
-  const [creatorA, setCreatorA] = useState(initialCreatorA || creators[0]?.handle || '@meera.glowlab');
-  const [creatorB, setCreatorB] = useState(initialCreatorB || creators[1]?.handle || '@kabir.desksetup');
+  const [creatorA, setCreatorA] = useState(initialCreatorA || creatorReference(creators[0]) || '@kiara.in.daylight');
+  const [creatorB, setCreatorB] = useState(initialCreatorB || creatorReference(creators[1]) || '@vihaan.oneport');
   const [candidateSource, setCandidateSource] = useState('combined');
   const [matchingMode, setMatchingMode] = useState('hybrid');
 
@@ -106,7 +107,7 @@ function CreatorComparisonView({
               type="text"
               value={creatorA}
               onChange={(e) => setCreatorA(e.target.value)}
-              placeholder="e.g. @meera.glowlab or inf_2113"
+              placeholder="e.g. @kiara.in.daylight or inf_2113"
             />
           </div>
 
@@ -118,7 +119,7 @@ function CreatorComparisonView({
               type="text"
               value={creatorB}
               onChange={(e) => setCreatorB(e.target.value)}
-              placeholder="e.g. @ananya.nourish"
+              placeholder="e.g. @mayaspoonful"
             />
           </div>
 
@@ -151,7 +152,7 @@ function CreatorComparisonView({
 
         <datalist id="cmp-creator-list">
           {creators.slice(0, 60).map((c) => (
-            <option key={c.handle} value={c.handle}>
+            <option key={creatorReference(c)} value={creatorReference(c)}>
               {c.display_name} ({c.niche})
             </option>
           ))}

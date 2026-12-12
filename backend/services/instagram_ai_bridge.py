@@ -9,7 +9,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
 from backend.core.config import PROJECT_ROOT
-from backend.models.sim_models import SimContent, SimCreator
+from backend.models.sim_models import SimContent, SimCreator, SimUsername
+from backend.services.username_registry import normalize_username, registry_exists, resolve_creator
 
 DEALSENSE_ROOT = PROJECT_ROOT / "dealsense"
 
@@ -154,7 +155,7 @@ def load_instagram_creators(
     limit: Optional[int] = None,
 ) -> List[SimCreator]:
     """Load SimCreator records with eager-loaded contents and comments."""
-    query = sim_db.query(SimCreator).options(
+    query = sim_db.query(SimCreator).filter(SimCreator.is_active.is_(True)).options(
         selectinload(SimCreator.contents).selectinload(SimContent.comments)
     )
     if is_demo is not None:
@@ -184,33 +185,10 @@ def resolve_instagram_creator(
     sim_db: Session,
     handle_or_id: str,
 ) -> Optional[SimCreator]:
-    """Find a SimCreator by numeric ID, `ig_sim_<id>`, or Instagram handle."""
-    identifier = (handle_or_id or "").strip()
-    if not identifier:
-        return None
-
-    query = sim_db.query(SimCreator).options(
-        selectinload(SimCreator.contents).selectinload(SimContent.comments)
+    """Find an active creator by stable ID, canonical handle or historical alias."""
+    return resolve_creator(
+        sim_db, handle_or_id, options=(selectinload(SimCreator.contents).selectinload(SimContent.comments),)
     )
-
-    numeric_id: Optional[int] = None
-    if identifier.isdigit():
-        numeric_id = int(identifier)
-    elif identifier.lower().startswith("ig_sim_") and identifier[7:].isdigit():
-        numeric_id = int(identifier[7:])
-
-    if numeric_id is not None:
-        creator = query.filter(SimCreator.id == numeric_id).first()
-        if creator is not None:
-            return creator
-
-    normalized_handle = identifier if identifier.startswith("@") else f"@{identifier}"
-    return query.filter(
-        or_(
-            SimCreator.handle == normalized_handle,
-            SimCreator.handle == identifier,
-        )
-    ).first()
 
 
 def adapt_creators_for_ai(creators: Sequence[SimCreator]) -> List[Dict[str, Any]]:
@@ -237,6 +215,40 @@ def adapt_synthetic_creators_for_ai(records: Sequence[Dict[str, Any]]) -> List[D
     return adapt_synthetic_influencers(records)
 
 
+def _visible_synthetic_creators(sim_db: Session, records: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Keep synthetic fixtures separate while excluding known inactive aliases and mapped IDs."""
+    inactive = sim_db.query(SimCreator.id, SimCreator.handle, SimCreator.previous_handle).filter(
+        SimCreator.is_active.is_(False)
+    ).all()
+    handles = {key for _, handle, alias in inactive for value in (handle, alias)
+               if (key := normalize_username(value))}
+    if inactive and registry_exists(sim_db):
+        handles.update(key for key, in sim_db.query(SimUsername.username_key).filter(
+            SimUsername.creator_id.in_([creator_id for creator_id, _, _ in inactive])
+        ))
+    ids = {f"ig_sim_{creator_id}" for creator_id, _, _ in inactive}
+    external_ids = {str(creator_id) for creator_id, _, _ in inactive}
+    return [
+        creator for creator in records
+        if normalize_username(creator.get("instagram_handle") or creator.get("handle")) not in handles
+        and str(creator.get("influencer_id") or creator.get("id") or "").strip().lower() not in ids
+        and str(creator.get("external_creator_id") or "").strip() not in external_ids
+    ]
+
+
+def _visible_candidate_ids(
+    requested: Optional[Sequence[str]], source: str, all_synthetic: Sequence[Dict[str, Any]],
+    visible_synthetic: Sequence[Dict[str, Any]], instagram: Sequence[Dict[str, Any]],
+) -> Optional[Sequence[str]]:
+    if source == "instagram_backend" or len(all_synthetic) == len(visible_synthetic):
+        return requested
+    allowed = {
+        str(creator[key]) for creator in (*visible_synthetic, *instagram)
+        for key in ("influencer_id", "external_creator_id") if creator.get(key) is not None
+    }
+    return sorted(allowed if requested is None else allowed.intersection(requested))
+
+
 def _resolve_candidate_for_ai(
     sim_db: Session,
     identifier: str,
@@ -252,7 +264,7 @@ def _resolve_candidate_for_ai(
         engine = get_matching_engine()
         ident = (identifier or "").strip()
         ident_handle = ident if ident.startswith("@") else f"@{ident}"
-        for inf in engine.influencers:
+        for inf in _visible_synthetic_creators(sim_db, engine.influencers):
             if inf.get("influencer_id") == ident or (
                 str(inf.get("instagram_handle") or "").lower() == ident_handle.lower()
             ):
@@ -394,7 +406,7 @@ def list_unified_creators(
         engine = get_matching_engine()
         if not engine.influencers:
             engine.load_dataset()
-        syn_raw = list(engine.influencers)
+        syn_raw = _visible_synthetic_creators(sim_db, engine.influencers)
 
     if source_norm == "instagram_backend":
         pool = ig_adapted
@@ -563,7 +575,7 @@ def _build_product_nlp_summary(
 def _compute_pool_dedup_stats(
     source_norm: str,
     external_candidates: Sequence[Dict[str, Any]],
-    engine: Any,
+    synthetic: Sequence[Dict[str, Any]],
 ) -> Dict[str, Any]:
     if source_norm == "instagram_backend":
         ig_n = len(external_candidates)
@@ -575,7 +587,7 @@ def _compute_pool_dedup_stats(
             "source_counts": {"simulated_instagram": ig_n, "synthetic": 0},
         }
     if source_norm == "synthetic_dataset":
-        syn_n = len(engine.influencers)
+        syn_n = len(synthetic)
         return {
             "total_before_dedup": syn_n,
             "combined_count": syn_n,
@@ -596,7 +608,7 @@ def _compute_pool_dedup_stats(
     }
     base_non_dup = 0
     cross_dups = 0
-    for inf in engine.influencers:
+    for inf in synthetic:
         h = str(inf.get("instagram_handle") or "").strip().lower()
         cid = str(inf.get("influencer_id") or "").strip().lower()
         if (h and h in ext_handles) or (cid and cid in ext_ids):
@@ -606,20 +618,12 @@ def _compute_pool_dedup_stats(
     ig_n = len(external_candidates)
     combined_n = ig_n + base_non_dup
     return {
-        "total_before_dedup": ig_n + len(engine.influencers),
+        "total_before_dedup": ig_n + len(synthetic),
         "combined_count": combined_n,
         "duplicate_count": cross_dups,
         "cross_source_duplicate_count": cross_dups,
         "source_counts": {"simulated_instagram": ig_n, "synthetic": base_non_dup},
     }
-
-
-def _count_total_evaluated(
-    source_norm: str,
-    external_candidates: Sequence[Dict[str, Any]],
-    engine: Any,
-) -> int:
-    return _compute_pool_dedup_stats(source_norm, external_candidates, engine)["combined_count"]
 
 
 def analyze_product_with_ai(raw_product: Dict[str, Any]) -> Dict[str, Any]:
@@ -675,6 +679,10 @@ def recommend_instagram_creators(
         effective_page = max(1, int(page or 1))
         effective_page_size = max(1, int(page_size or (top_k if top_k is not None else 20)))
 
+    visible_synthetic = (
+        _visible_synthetic_creators(sim_db, engine.influencers)
+        if source_norm != "instagram_backend" else []
+    )
     rec_bundle = engine.recommend_paginated(
         product_profile=prod_dict,
         weights=weights,
@@ -683,7 +691,8 @@ def recommend_instagram_creators(
         strict_budget=strict_budget,
         preferred_tier=preferred_influencer_type or prod_dict.get("preferred_influencer_type"),
         min_confidence=min_confidence,
-        candidate_ids=candidate_ids,
+        candidate_ids=_visible_candidate_ids(candidate_ids, source_norm, engine.influencers,
+                                             visible_synthetic, external_candidates),
         matching_mode=matching_mode,
         semantic_weights=semantic_weights,
         external_candidates=external_candidates if source_norm in {"instagram_backend", "combined"} else None,
@@ -694,7 +703,7 @@ def recommend_instagram_creators(
     )
 
     recommendations = rec_bundle["results"]
-    dedup_stats = _compute_pool_dedup_stats(source_norm, external_candidates, engine)
+    dedup_stats = _compute_pool_dedup_stats(source_norm, external_candidates, visible_synthetic)
     active_mode = (
         recommendations[0]["matching_mode"]
         if recommendations
@@ -835,6 +844,10 @@ def optimize_instagram_campaign(
         external_candidates = adapt_creators_for_ai(creators)
 
     budget = marketing_budget if marketing_budget is not None else prod_dict.get("marketing_budget")
+    visible_synthetic = (
+        _visible_synthetic_creators(sim_db, engine.influencers)
+        if source_norm != "instagram_backend" else []
+    )
     plan = optimizer.optimize_campaign(
         product_profile=prod_dict,
         marketing_budget=budget,
@@ -850,7 +863,8 @@ def optimize_instagram_campaign(
         matching_mode=matching_mode,
         semantic_weights=semantic_weights,
         include_alternatives=include_alternatives,
-        candidate_pool_ids=candidate_pool_ids,
+        candidate_pool_ids=_visible_candidate_ids(candidate_pool_ids, source_norm, engine.influencers,
+                                                   visible_synthetic, external_candidates),
         external_candidates=external_candidates if source_norm in {"instagram_backend", "combined"} else None,
         candidate_source=source_norm,
     )
@@ -949,12 +963,16 @@ def analyze_influencer_performance_with_ai(
     if source_norm in {"instagram_backend", "combined"}:
         ig_cohort = adapt_creators_for_ai(load_instagram_creators(sim_db))
 
+    visible_synthetic = (
+        _visible_synthetic_creators(sim_db, engine.influencers)
+        if source_norm != "instagram_backend" else []
+    )
     if source_norm == "instagram_backend":
         cohort_pool = ig_cohort
     elif source_norm == "synthetic_dataset":
-        cohort_pool = engine.influencers
+        cohort_pool = visible_synthetic
     else:
-        cohort_pool = list(engine.influencers) + list(ig_cohort)
+        cohort_pool = visible_synthetic + ig_cohort
 
     is_ig_creator = target_inf.get("candidate_source") == "instagram_backend"
     if is_ig_creator and ig_cohort:
@@ -1055,16 +1073,20 @@ def evaluate_performance_intelligence_pool(
     if product_data and any(v not in (None, "", [], {}) for v in product_data.values()):
         enriched_product, _ = prepare_enriched_product(product_data)
 
+    visible_synthetic = (
+        _visible_synthetic_creators(sim_db, engine.influencers)
+        if source_norm != "instagram_backend" else []
+    )
     if source_norm == "instagram_backend":
         candidates = ig_candidates
         cohort_pool = ig_cohort
     elif source_norm == "synthetic_dataset":
-        candidates = [inf for inf in engine.influencers if _matches_niche(inf)]
+        candidates = [inf for inf in visible_synthetic if _matches_niche(inf)]
         if limit is not None:
             candidates = candidates[:limit]
-        cohort_pool = engine.influencers
+        cohort_pool = visible_synthetic
     else:
-        syn_filtered = [inf for inf in engine.influencers if _matches_niche(inf)]
+        syn_filtered = [inf for inf in visible_synthetic if _matches_niche(inf)]
         ig_handles = {str(c.get("instagram_handle") or "").lower() for c in ig_candidates}
         dedup_syn = [
             inf
@@ -1072,7 +1094,7 @@ def evaluate_performance_intelligence_pool(
             if str(inf.get("instagram_handle") or "").lower() not in ig_handles
         ]
         candidates = list(ig_candidates) + dedup_syn
-        cohort_pool = list(engine.influencers) + list(ig_cohort)
+        cohort_pool = visible_synthetic + ig_cohort
 
     ig_detector = (
         build_instagram_cohort_detector(sim_db, preloaded_adapted=ig_cohort)

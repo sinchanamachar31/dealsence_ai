@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchCreatorTrustAnalysis } from '../../api';
 import {
+  creatorReference,
   formatCompactCount,
   formatCurrencyInr,
   formatScore,
@@ -16,7 +17,7 @@ function TrustRadarView({
   onInspectPerformance,
 }) {
   const [handleOrId, setHandleOrId] = useState(
-    initialHandleOrId || creators[0]?.handle || ''
+    initialHandleOrId || creatorReference(creators[0]) || ''
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -99,11 +100,11 @@ function TrustRadarView({
               type="text"
               value={handleOrId}
               onChange={(e) => setHandleOrId(e.target.value)}
-              placeholder="e.g. @meera.glowlab or inf_2113"
+              placeholder="e.g. @kiara.in.daylight or inf_2113"
             />
             <datalist id="tr-creator-list">
               {creators.slice(0, 60).map((c) => (
-                <option key={c.handle} value={c.handle}>
+                <option key={creatorReference(c)} value={creatorReference(c)}>
                   {c.display_name} ({c.niche})
                 </option>
               ))}
@@ -380,7 +381,7 @@ function TrustRadarView({
                   <button
                     type="button"
                     className="sim-button sim-button--primary"
-                    onClick={() => onInspectPerformance(creator.instagram_handle || creator.influencer_id, creator.candidate_source)}
+                    onClick={() => onInspectPerformance(creator.influencer_id || creator.instagram_handle, creator.candidate_source)}
                   >
                     Open Performance Intel
                   </button>
