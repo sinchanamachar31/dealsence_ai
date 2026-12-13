@@ -14,8 +14,10 @@ Features:
 import hashlib
 import logging
 import os
+import tempfile
 import threading
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -38,6 +40,28 @@ DEFAULT_SEMANTIC_WEIGHTS = {
 _MODEL_CACHE: Dict[str, Any] = {}
 _MODEL_STATUS_CACHE: Dict[str, str] = {}
 _MODEL_LOCK = threading.Lock()
+_CACHE_FORMAT = "minilm-corpus-v2"
+# The bundled legacy matrix lacks provenance fields. Accept only the verified
+# bundled matrix and the exact model artifacts it was built to accompany.
+_BUNDLED_MODEL_DIGEST = "80d371f07d34108613bf70b90dcd960dc440db12b7a93558359f73a7e3c1bd3e"
+_BUNDLED_LEGACY_MATRIX_DIGEST = "4d34df756f0fb8138e10accfe57ced8eb5ce1368be11bdaa5b04714316b0b1ab"
+
+
+def _model_identity(source: str, model: Any) -> Optional[str]:
+    root = Path(source)
+    if root.is_dir():
+        digest = hashlib.sha256()
+        formats = {".json", ".safetensors", ".bin", ".onnx", ".model", ".txt"}
+        for artifact in sorted(root.rglob("*")):
+            if artifact.is_file() and artifact.suffix.lower() in formats:
+                with artifact.open("rb") as stream:
+                    file_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                relative = artifact.relative_to(root).as_posix()
+                digest.update(f"{relative}\0{file_digest}\n".encode("utf-8"))
+        return f"local:{digest.hexdigest()}"
+    transformer = getattr(model[0], "auto_model", None)
+    revision = getattr(getattr(transformer, "config", None), "_commit_hash", None)
+    return f"hub:{source}:{revision}" if revision else None
 
 
 def build_influencer_semantic_text(influencer: Dict[str, Any]) -> str:
@@ -181,6 +205,11 @@ def load_local_sentence_transformer(
                 # Never silently hit network at runtime
                 model = SentenceTransformer(source, local_files_only=True)
                 status = "loaded_local_hf_cache"
+            try:
+                model._dealsense_cache_identity = _model_identity(source, model)
+            except OSError:
+                logger.warning("Unable to verify model artifacts; disk embedding reuse is disabled.")
+                model._dealsense_cache_identity = None
             _MODEL_CACHE[cache_key] = model
             _MODEL_STATUS_CACHE[cache_key] = status
             return model, status
@@ -291,12 +320,15 @@ class SemanticMatcher:
 
         texts = [build_influencer_semantic_text(rec) for rec in records]
         resolved_source, _ = _resolve_model_source(self.model_name_or_path)
-        model_id = os.path.basename(os.path.normpath(resolved_source)) or DEFAULT_MODEL_NAME
-        fingerprint = compute_corpus_fingerprint(records, texts, model_id)
+        model_identity = self.model._dealsense_cache_identity
+        fingerprint = compute_corpus_fingerprint(
+            records, texts, f"{_CACHE_FORMAT}:{model_identity}:batch={self.batch_size}:normalized"
+        )
         self.corpus_fingerprint = fingerprint
 
         if (
             not force_recompute
+            and model_identity
             and self.embedding_cache_path
             and os.path.exists(self.embedding_cache_path)
         ):
@@ -305,11 +337,18 @@ class SemanticMatcher:
                     cached_fp = str(cached["fingerprint"].item())
                     embs = cached["embeddings"]
                     mask = cached["valid_mask"]
+                    matches = cached_fp == fingerprint
+                    if not matches and model_identity == f"local:{_BUNDLED_MODEL_DIGEST}" and self.batch_size == 64:
+                        legacy_id = os.path.basename(os.path.normpath(resolved_source)) or DEFAULT_MODEL_NAME
+                        if cached_fp == compute_corpus_fingerprint(records, texts, legacy_id):
+                            with open(self.embedding_cache_path, "rb") as stream:
+                                matches = hashlib.file_digest(stream, "sha256").hexdigest() == _BUNDLED_LEGACY_MATRIX_DIGEST
                     if (
-                        cached_fp == fingerprint
-                        and embs.ndim == 2
-                        and embs.shape[0] == len(records)
+                        matches
+                        and embs.shape == (len(records), self.model.get_sentence_embedding_dimension())
                         and mask.shape == (len(records),)
+                        and mask.dtype == np.bool_
+                        and np.isfinite(embs).all()
                     ):
                         self.embeddings = embs.astype(np.float32, copy=False)
                         self.valid_mask = mask.astype(bool, copy=False)
@@ -353,19 +392,26 @@ class SemanticMatcher:
         self.valid_mask = valid_mask
         self.available = True
 
-        if persist_cache and self.embedding_cache_path and len(records) >= 100:
+        if persist_cache and model_identity and self.embedding_cache_path and len(records) >= 100:
             try:
                 os.makedirs(os.path.dirname(self.embedding_cache_path), exist_ok=True)
-                np.savez_compressed(
-                    self.embedding_cache_path,
-                    fingerprint=np.array(fingerprint),
-                    embeddings=full_embs,
-                    valid_mask=valid_mask,
-                )
+                self._persist_corpus(fingerprint, full_embs, valid_mask)
             except Exception as exc:
                 logger.warning("Could not persist embedding cache '%s': %s", self.embedding_cache_path, exc)
 
         return True
+
+    def _persist_corpus(self, fingerprint: str, embeddings: np.ndarray, valid_mask: np.ndarray) -> None:
+        directory = os.path.dirname(self.embedding_cache_path)
+        descriptor, staging_path = tempfile.mkstemp(dir=directory, suffix=".npz")
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                np.savez_compressed(stream, fingerprint=np.array(fingerprint),
+                                    embeddings=embeddings, valid_mask=valid_mask)
+            os.replace(staging_path, self.embedding_cache_path)
+        finally:
+            if os.path.exists(staging_path):
+                os.unlink(staging_path)
 
     def encode_product_query(self, product_profile: Dict[str, Any]) -> Optional[np.ndarray]:
         """Encodes a product profile into a validated L2-normalized embedding vector at request time."""

@@ -85,6 +85,7 @@ def get_matching_engine() -> Any:
             dataset_path=str(dataset_path),
             nlp_model_path=str(nlp_model_path),
             semantic_model_path=str(semantic_model_dir) if semantic_model_dir.exists() else None,
+            defer_synthetic_embeddings=True,
         )
         return _MATCHING_ENGINE
 

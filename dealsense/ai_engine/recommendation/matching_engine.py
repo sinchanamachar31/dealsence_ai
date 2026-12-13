@@ -302,6 +302,7 @@ class SmartMatchingEngine:
         semantic_weights: Optional[Dict[str, float]] = None,
         enable_semantic: bool = True,
         matching_mode: str = "hybrid",
+        defer_synthetic_embeddings: bool = False,
     ):
         self.dataset_path = resolve_dealsense_path(
             dataset_path,
@@ -321,6 +322,7 @@ class SmartMatchingEngine:
         )
         self.default_semantic_weights = validate_semantic_weights(semantic_weights)
         self.enable_semantic = enable_semantic
+        self.defer_synthetic_embeddings = defer_synthetic_embeddings
         mode_norm = str(matching_mode or "hybrid").strip().lower()
         if mode_norm not in _VALID_MATCHING_MODES:
             raise ValueError("'matching_mode' must be one of: hybrid, tfidf, sentence.")
@@ -338,6 +340,8 @@ class SmartMatchingEngine:
         self._cached_records: List[Tuple[Any, ...]] = []
         self._cached_list_id: Optional[int] = None
         self._cached_list_len: int = -1
+        self._synthetic_corpus_lock = threading.Lock()
+        self._synthetic_corpus_matcher: Optional[SemanticMatcher] = None
         self._ext_cache_lock = threading.Lock()
         self._ext_pool_cache: "OrderedDict[str, Tuple[List[Tuple[Any, ...]], Any]]" = OrderedDict()
         self.load_dataset()
@@ -396,13 +400,34 @@ class SmartMatchingEngine:
             self.vectorizer = None
             self.corpus_matrix = None
 
-        self.semantic_matcher = SemanticMatcher(
+        matcher = SemanticMatcher(
             model_name_or_path=self.semantic_model_path,
             embedding_cache_path=self.embedding_cache_path,
         )
-        if self.enable_semantic and self.influencers:
-            self.semantic_matcher.fit_corpus(self.influencers, persist_cache=True)
+        with self._synthetic_corpus_lock:
+            self.semantic_matcher = matcher
+            self._synthetic_corpus_matcher = None
+            if self.enable_semantic and self.influencers:
+                if self.defer_synthetic_embeddings:
+                    # Preserve model readiness while preparing synthetic vectors only when used.
+                    matcher._ensure_model_loaded()
+                else:
+                    matcher.fit_corpus(self.influencers, persist_cache=True)
         self._build_influencer_cache()
+
+    def _get_synthetic_corpus_matcher(self) -> SemanticMatcher:
+        if not self.defer_synthetic_embeddings:
+            return self.semantic_matcher
+        with self._synthetic_corpus_lock:
+            if self._synthetic_corpus_matcher is None:
+                # Keep partial corpus initialization away from concurrent external requests.
+                matcher = SemanticMatcher(
+                    model_name_or_path=self.semantic_model_path,
+                    embedding_cache_path=self.embedding_cache_path,
+                )
+                matcher.fit_corpus(self.influencers, persist_cache=True)
+                self._synthetic_corpus_matcher = matcher
+            return self._synthetic_corpus_matcher
 
     def _prepare_candidate_entry(
         self,
@@ -610,8 +635,10 @@ class SmartMatchingEngine:
         tfidf_sims = self._compute_raw_sims(product_profile)
         sem_sims = np.zeros_like(tfidf_sims, dtype=np.float32)
         sem_ok = False
-        if mode != "tfidf" and self.enable_semantic and self.semantic_matcher.available:
-            sem_raw, sem_ok = self.semantic_matcher.compute_similarities(product_profile)
+        matcher = self.semantic_matcher
+        if mode != "tfidf" and self.enable_semantic and self.influencers:
+            matcher = self._get_synthetic_corpus_matcher()
+            sem_raw, sem_ok = matcher.compute_similarities(product_profile)
             if sem_ok and len(sem_raw) == len(tfidf_sims):
                 sem_sims = sem_raw
             else:
@@ -620,7 +647,7 @@ class SmartMatchingEngine:
         combined, active_mode = self._combine_similarity_components(
             tfidf_sims=tfidf_sims,
             sem_sims=sem_sims,
-            valid_mask=self.semantic_matcher.valid_mask,
+            valid_mask=matcher.valid_mask,
             mode=mode,
             sem_w=sem_w,
             sem_ok=sem_ok,
