@@ -355,7 +355,7 @@ def recommend_for_instagram_creators(
     weights_dict = request.weights.model_dump() if request.weights else None
 
     try:
-        return recommend_instagram_creators(
+        response = recommend_instagram_creators(
             sim_db=sim_db,
             product_data=product_dict,
             candidate_source=request.candidate_source,
@@ -374,6 +374,10 @@ def recommend_for_instagram_creators(
             page_size=request.page_size,
             search=request.search,
         )
+        if sim_db.get_bind().dialect.name == "postgresql":
+            response["recommendation_basis"] = "discovery_only"
+            response["authorized_demand_evidence"] = False
+        return response
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

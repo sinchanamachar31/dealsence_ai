@@ -3,6 +3,8 @@ import os
 from contextlib import closing
 
 from dotenv import load_dotenv
+from fastapi import HTTPException, Request
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import JSON, String, create_engine, event, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -140,7 +142,15 @@ def init_sim_db(target_engine=None):
                 connection.exec_driver_sql(trigger)
 
 
-def get_sim_db():
+def get_sim_db(request: Request):
+    runtime = getattr(request.app.state, "pg_runtime", None)
+    if runtime is not None:
+        try:
+            with runtime.social_session() as session:
+                yield session
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="PostgreSQL foundation query failed.") from None
+        return
     db = SessionLocal()
 
     try:

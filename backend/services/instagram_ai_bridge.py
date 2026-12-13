@@ -172,8 +172,8 @@ def load_instagram_creators(
             )
         )
     query = query.order_by(
-        SimCreator.is_demo_creator.desc(),
-        SimCreator.follower_count.desc(),
+        SimCreator.is_demo_creator.desc().nulls_last(),
+        SimCreator.follower_count.desc().nulls_last(),
         SimCreator.id.asc(),
     )
     if limit is not None:

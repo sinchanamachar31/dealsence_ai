@@ -33,6 +33,7 @@ class SimCreator(Base):
     contents = relationship(
         "SimContent",
         back_populates="creator",
+        order_by="SimContent.id",
         cascade="all, delete-orphan",
     )
 
@@ -76,6 +77,7 @@ class SimContent(Base):
     comments = relationship(
         "SimComment",
         back_populates="content",
+        order_by="SimComment.id",
         cascade="all, delete-orphan",
     )
 

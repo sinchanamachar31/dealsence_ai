@@ -1,10 +1,12 @@
 import logging
+import os
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -15,7 +17,7 @@ from backend.api.internal_bridge import router as internal_router
 from backend.api.instagram_routes import router as instagram_router
 
 from backend.core.config import settings
-from backend.database.sim_db import get_sim_db, init_sim_db
+from backend.database.sim_db import engine as legacy_sim_engine, get_sim_db, init_sim_db
 from backend.database.core_db import (
     CoreBase,
     CoreSessionLocal,
@@ -29,6 +31,23 @@ from backend.models import core_models  # noqa: F401
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings.static_dir.mkdir(parents=True, exist_ok=True)
+    mode = os.getenv("DEALSENSE_DB_MODE", "sqlite")
+    if mode not in {"sqlite", "postgresql"}:
+        raise RuntimeError("DEALSENSE_DB_MODE must be sqlite or postgresql.")
+    if mode == "postgresql":
+        from backend.database.postgres_integration import Runtime
+
+        runtime = Runtime.from_environment()
+        try:
+            runtime.validate()
+            _app.state.pg_runtime = runtime
+            yield
+        finally:
+            _app.state.pg_runtime = None
+            runtime.close()
+        return
+    if legacy_sim_engine.dialect.name != "sqlite" or core_engine.dialect.name != "sqlite":
+        raise RuntimeError("Legacy mode accepts SQLite database URLs only.")
 
     # Initialize simulation database.
     init_sim_db()
@@ -68,6 +87,21 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def enforce_integration_read_only(request: Request, call_next):
+    if getattr(request.app.state, "pg_runtime", None) is not None:
+        path = request.url.path
+        if path.startswith(("/api/internal/", "/api/enterprise/", "/api/sim/auth/")):
+            return JSONResponse(status_code=501, content={
+                "detail": "This feature is unavailable in PostgreSQL foundation mode."
+            })
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and not (
+            request.method == "POST" and path.startswith("/api/instagram/")
+        ):
+            return JSONResponse(status_code=501, content={"detail": "PostgreSQL foundation mode is read-only."})
+    return await call_next(request)
+
+
 # Static files directory.
 settings.static_dir.mkdir(parents=True, exist_ok=True)
 
@@ -95,8 +129,19 @@ def health_check():
 
 @app.get("/health")
 def readiness_check(
+    request: Request,
     sim_db: Session = Depends(get_sim_db),
 ):
+    runtime = getattr(request.app.state, "pg_runtime", None)
+    if runtime is not None:
+        try:
+            sim_db.execute(text("SELECT 1"))
+            with runtime.connection("core") as conn:
+                conn.exec_driver_sql("SELECT 1")
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="PostgreSQL foundation is unavailable.") from None
+        return {"status": "ok", "database_mode": "postgresql", "simulation_database": "connected",
+                "core_database": "connected", "read_only": True}
     core_db = CoreSessionLocal()
 
     try:

@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload, selectinload
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, text
 
 from backend.database.sim_db import get_sim_db as get_db
 from backend.models.sim_models import (
@@ -128,8 +128,8 @@ def list_creators(
             )
         )
     creators = query.order_by(
-        SimCreator.is_demo_creator.desc(),
-        SimCreator.follower_count.desc(),
+        SimCreator.is_demo_creator.desc().nulls_last(),
+        SimCreator.follower_count.desc().nulls_last(),
         SimCreator.id.asc(),
     ).limit(limit).all()
     return [
@@ -222,6 +222,8 @@ def get_feed(
 
 @router.get("/stats")
 def get_stats(db: Session = Depends(get_db)):
+    if db.get_bind().dialect.name == "postgresql":
+        return dict(db.execute(text("SELECT * FROM instagram_sim.browse_stats")).mappings().one())
     total, active, demos = db.query(
         func.count(SimCreator.id),
         func.count(SimCreator.id).filter(SimCreator.is_active.is_(True)),

@@ -118,7 +118,9 @@ def username_schema_statements():
 
 
 def registry_exists(db):
-    return inspect(db.connection()).has_table(SimUsername.__tablename__)
+    connection = db.connection()
+    schema = "instagram_sim" if connection.dialect.name == "postgresql" else None
+    return inspect(connection).has_table(SimUsername.__tablename__, schema=schema)
 
 
 def resolve_creator(db, identifier, *, options=(), include_inactive=False):
