@@ -10,6 +10,7 @@ import {
   fetchCreatorProfile,
   fetchCreators,
   fetchFeed,
+  fetchReadOnlyMode,
   fetchSpotlight,
   resolveMediaUrl,
 } from './api';
@@ -42,6 +43,8 @@ function formatCount(value = 0) {
 
 function App() {
   const [feed, setFeed] = useState([]);
+  const [readOnly, setReadOnly] = useState(null);
+  const interactionsUnavailable = readOnly !== false;
   const [creators, setCreators] = useState([]);
   const [searchCreators, setSearchCreators] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,6 +74,18 @@ function App() {
   const [username, setUsername] = useState(() => window.localStorage.getItem('username') || '');
   const [displayName, setDisplayName] = useState(() => window.localStorage.getItem('displayName') || '');
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetchReadOnlyMode().then((mode) => {
+      if (active) setReadOnly(mode);
+    }).catch(() => {
+      if (active) setReadOnly(null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   useEffect(() => {
     let active = true;
@@ -417,7 +432,9 @@ function App() {
         </div>
 
         <div className="sim-account-actions">
-          {authToken ? (
+          {readOnly ? (
+            <span className="sim-muted">Read-only mode. Demo sign-in, likes and follows are unavailable.</span>
+          ) : readOnly === null ? null : authToken ? (
             <>
               <span className="sim-signed-in">Hi, {displayName || username}</span>
               <button className="sim-button sim-button--quiet" onClick={signOut}>Sign out</button>
@@ -516,6 +533,7 @@ function App() {
                     <Post
                       key={post.content_slug}
                       post={post}
+                      interactionsUnavailable={interactionsUnavailable}
                       animationIndex={index}
                       onCreatorClick={openCreator}
                       onOpenTheater={(item) => openTheater(item)}
@@ -597,6 +615,7 @@ function App() {
                     <span className="sim-niche-pill">{selectedCreator.niche}</span>
                     <button
                       className={`sim-button ${following[selectedCreator.id ?? selectedCreator.handle] ? 'sim-button--following' : 'sim-button--primary'}`}
+                      disabled={interactionsUnavailable}
                       onClick={() => setFollowing((current) => ({
                         ...current,
                         [selectedCreator.id ?? selectedCreator.handle]: !current[selectedCreator.id ?? selectedCreator.handle],
@@ -685,7 +704,7 @@ function App() {
         )}
       </main>
 
-      <Modal open={Boolean(authMode)} onClose={closeAuth} aria-labelledby="sim-auth-title">
+      <Modal open={Boolean(authMode) && !interactionsUnavailable} onClose={closeAuth} aria-labelledby="sim-auth-title">
         <div className="sim-modal-positioner" tabIndex={-1}>
           <section className="sim-auth-card" role="dialog" aria-modal="true">
             <button className="sim-modal-close" onClick={closeAuth} aria-label="Close login">×</button>
@@ -777,6 +796,7 @@ function App() {
                 <div className="sim-theater-actions">
                   <button
                     className={likedItems[theaterItem.content_slug] ? 'is-liked' : ''}
+                    disabled={interactionsUnavailable}
                     onClick={() => toggleLike(theaterItem)}
                     aria-label="Like post"
                   >

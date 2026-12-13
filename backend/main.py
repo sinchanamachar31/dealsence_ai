@@ -77,16 +77,6 @@ app = FastAPI(
 )
 
 
-# CORS configuration for React frontend.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-)
-
-
 @app.middleware("http")
 async def enforce_integration_read_only(request: Request, call_next):
     if getattr(request.app.state, "pg_runtime", None) is not None:
@@ -100,6 +90,16 @@ async def enforce_integration_read_only(request: Request, call_next):
         ):
             return JSONResponse(status_code=501, content={"detail": "PostgreSQL foundation mode is read-only."})
     return await call_next(request)
+
+
+# Keep CORS outside the read-only guard so browsers can read its rejection responses.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
 # Static files directory.

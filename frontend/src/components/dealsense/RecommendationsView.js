@@ -436,6 +436,11 @@ function RecommendationsView({
               </div>
             </div>
 
+            {result.recommendation_basis === 'discovery_only' && result.authorized_demand_evidence === false && (
+              <p className="ds-banner-note">
+                <strong>Discovery only.</strong> These recommendations have no authorized demand evidence.
+              </p>
+            )}
             <div className="ds-banner-note" style={{ marginTop: 12 }}>
               <strong>Source Transparency:</strong> Creators labeled{' '}
               <code>Simulated Instagram</code> come from the local Instagram simulation database;

@@ -86,6 +86,11 @@ function expectSession(data) {
   return data;
 }
 
+export async function fetchReadOnlyMode() {
+  const health = await requestJson('/health');
+  return health?.database_mode === 'postgresql' && health.read_only === true;
+}
+
 export function fetchFeed() {
   return requestJson('/api/sim/feed?demo_only=false&limit=500')
     .then((data) => expectArray(data, 'feed').map(normalizeContent));

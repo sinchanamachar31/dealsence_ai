@@ -31,6 +31,7 @@ function Post({
   onCreatorClick = () => {},
   onOpenTheater = () => {},
   animationIndex = 0,
+  interactionsUnavailable = false,
 }) {
   const [liked, setLiked] = useState(false);
   const safePost = post && typeof post === 'object' ? post : {};
@@ -100,6 +101,7 @@ function Post({
         <div className="post-reaction-row">
           <button
             className={`post-like-button${liked ? ' post-like-button--liked' : ''}`}
+            disabled={interactionsUnavailable}
             onClick={() => setLiked((current) => !current)}
             aria-label={liked ? 'Unlike post' : 'Like post'}
             aria-pressed={liked}

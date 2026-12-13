@@ -108,3 +108,31 @@ test('submits the demo login from navigation and saves the session', async () =>
   expect(window.localStorage.getItem('authToken')).toBe('test-session');
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
+
+test('disables demo sign-in, feed and theater likes, and profile follows in PostgreSQL read-only mode', async () => {
+  window.localStorage.setItem('authToken', 'stale-demo-session');
+  const creator = { id: 2, handle: '@kiara.in.daylight', display_name: 'Kiara Sethi', bio: 'Skincare' };
+  const post = { creator, content_slug: 'test-photo', caption: 'Photo caption', likes: 5 };
+  global.fetch.mockImplementation(async (url) => {
+    if (url === apiUrl('/health')) return response({ database_mode: 'postgresql', read_only: true });
+    if (url === feedUrl) return response([post]);
+    if (url === apiUrl('/api/sim/creators/2')) return response({ ...creator, contents: [post] });
+    if (url === apiUrl('/api/sim/creators/%40kiara.in.daylight')) return response({ ...creator, contents: [post] });
+    return response([]);
+  });
+  render(<App />);
+  expect(await screen.findByText(/Read-only mode/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /sign-in|login|sign out/i })).not.toBeInTheDocument();
+  const feed = screen.getByRole('region', { name: 'Home feed' });
+  const like = await within(feed).findByRole('button', { name: 'Like post' });
+  expect(like).toBeDisabled();
+  fireEvent.click(like);
+  expect(within(feed).getByText('5 likes')).toBeInTheDocument();
+  fireEvent.click(within(feed).getByRole('button', { name: '0 comments' }));
+  const theater = screen.getByRole('dialog');
+  expect(within(theater).getByRole('button', { name: 'Like post' })).toBeDisabled();
+  fireEvent.click(within(theater).getByRole('button', { name: 'Close post' }));
+  fireEvent.click(within(feed).getByRole('button', { name: "Open @kiara.in.daylight's profile" }));
+  expect(await screen.findByRole('button', { name: 'Follow' })).toBeDisabled();
+  expect(global.fetch.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
+});

@@ -57,6 +57,8 @@ beforeEach(() => {
         instagram_candidates_evaluated: 120,
         total_candidates_evaluated: 1320,
         recommendations_count: 2,
+        recommendation_basis: 'discovery_only',
+        authorized_demand_evidence: false,
         product_nlp_summary: {
           primary_influencer_niche: 'Beauty & Skincare',
           related_niches: ['Fashion & Lifestyle'],
@@ -323,6 +325,7 @@ test('preserves existing Instagram navigation and integrates all 5 DealSense AI 
   // 1. Recommendations
   fireEvent.click(await screen.findByRole('button', { name: 'Find Recommended Creators' }));
   expect(await screen.findByText('@neha_59_1113')).toBeInTheDocument();
+  expect(screen.getByText('Discovery only.')).toBeInTheDocument();
   expect(screen.getByText('SIMULATED INSTAGRAM')).toBeInTheDocument();
   expect(screen.getByText('SYNTHETIC')).toBeInTheDocument();
 

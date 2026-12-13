@@ -39,9 +39,32 @@ def test_postgres_mode_uses_no_sqlite_initializers(monkeypatch):
     monkeypatch.setattr(main.CoreBase.metadata,"create_all",lambda **kw:pytest.fail("DDL on startup"))
     with TestClient(app) as client:
         assert stub.validated
-        assert client.post("/api/sim/auth/login").status_code==501
-        assert client.get("/api/enterprise/enterprises").status_code==501
-        assert client.post("/api/internal/comments/sync").status_code==501
+        origin = "http://127.0.0.1:3000"
+        for method, path in (
+            ("POST", "/api/sim/auth/login"),
+            ("POST", "/api/sim/auth/register"),
+            ("POST", "/api/sim/comments"),
+            ("POST", "/api/sim/posts/1/like"),
+            ("POST", "/api/sim/creators/2/follow"),
+            ("GET", "/api/enterprise/enterprises"),
+            ("POST", "/api/enterprise/promotions"),
+            ("POST", "/api/enterprise/creators/2/assign-promotion"),
+            ("POST", "/api/internal/comments/sync"),
+            ("POST", "/api/internal/creators/recompute-scores"),
+        ):
+            denied = client.request(method, path, headers={"Origin": origin})
+            assert denied.status_code == 501
+            assert denied.headers["access-control-allow-origin"] == origin
+        preflight = client.options("/api/sim/auth/login", headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        })
+        assert preflight.status_code == 200
+        assert preflight.headers["access-control-allow-origin"] == origin
+        foreign = client.post("/api/sim/auth/login", headers={"Origin": "https://example.test"})
+        assert foreign.status_code == 501
+        assert "access-control-allow-origin" not in foreign.headers
     assert stub.disposed
 
 
