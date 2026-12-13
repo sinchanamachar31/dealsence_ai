@@ -21,7 +21,9 @@ async function requestJson(path, options) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = typeof data?.detail === 'string' ? data.detail : '';
-    throw new Error(detail || `Request failed (${response.status}).`);
+    const error = new Error(detail || 'Request failed (' + response.status + ').');
+    error.status = response.status;
+    throw error;
   }
   return data;
 }
@@ -96,8 +98,21 @@ export function fetchFeed() {
     .then((data) => expectArray(data, 'feed').map(normalizeContent));
 }
 
-export function fetchSpotlight() {
-  return requestJson('/api/sim/spotlight')
+export async function fetchFeedPage({ offset = 0, throughId, niche = '', videos = false, limit = 12, signal } = {}) {
+  const params = new URLSearchParams({ demo_only: 'false', limit: String(limit), offset: String(offset), include_window: 'true' });
+  if (throughId != null) params.set('through_id', throughId);
+  if (niche) params.set('niche', niche);
+  if (videos) params.set('videos', 'true');
+  const data = await requestJson('/api/sim/feed?' + params, { signal });
+  return { ...data, items: expectArray(data?.items, 'feed').map(normalizeContent) };
+}
+
+export function fetchContent(slug, signal) {
+  return requestJson('/api/sim/content/' + encodeURIComponent(slug), { signal }).then(normalizeContent);
+}
+
+export function fetchSpotlight(signal) {
+  return requestJson('/api/sim/spotlight', signal ? { signal } : undefined)
     .then((data) => expectArray(data, 'spotlight').map(normalizeCreator));
 }
 
@@ -110,20 +125,20 @@ export function fetchActiveCreatorCount() {
   });
 }
 
-export function fetchCreators(search = '') {
+export function fetchCreators(search = '', signal) {
   const params = new URLSearchParams({ limit: '120' });
   if (typeof search === 'string' && search.trim()) {
     params.set('search', search.trim());
   }
-  return requestJson(`/api/sim/creators?${params.toString()}`)
+  return requestJson('/api/sim/creators?' + params, signal ? { signal } : undefined)
     .then((data) => expectArray(data, 'creator').map(normalizeCreator));
 }
 
-export function fetchCreatorProfile(handle) {
+export function fetchCreatorProfile(handle, signal) {
   if (typeof handle !== 'string' || !handle.trim()) {
     return Promise.reject(new Error('A creator handle is required.'));
   }
-  return requestJson(`/api/sim/creators/${encodeURIComponent(handle)}`)
+  return requestJson('/api/sim/creators/' + encodeURIComponent(handle), signal ? { signal } : undefined)
     .then((data) => {
       if (!data || typeof data !== 'object' || Array.isArray(data)) {
         throw new Error('The creator profile response is invalid.');

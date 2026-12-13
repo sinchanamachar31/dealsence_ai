@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from backend.database.creator_roster import reviewed_roster
 from backend.database.sim_db import get_sim_db
 from backend.main import app
-from backend.models.sim_models import SimCreator
+from backend.models.sim_models import SimContent, SimCreator
 from backend.scripts.migrate_creator_roster import migrate_roster, validate_roster
 from backend.services.instagram_ai_bridge import (
     _visible_candidate_ids,
@@ -149,6 +149,27 @@ def test_feed_pages_equal_whole_feed_and_preserve_all_active_content(client):
     assert all(a["creator_id"] != b["creator_id"] for a, b in zip(full[:30], full[1:30]))
     pages = [item["id"] for start in range(0, 280, 37) for item in get(37, start)]
     assert pages == ids
+
+
+
+def test_read_only_feed_window_and_direct_post(client, con):
+    params = {"demo_only": False, "limit": 12, "include_window": True}
+    first = client.get("/api/sim/feed", params=params).json()
+    assert len(first["items"]) == 12 and first["has_more"] and first["next_offset"] == 12
+    full = client.get("/api/sim/feed", params={"demo_only": False, "limit": 500}).json()
+    assert first["through_id"] == max(item["id"] for item in full)
+    second = client.get("/api/sim/feed", params={
+        **params, "through_id": first["through_id"], "offset": first["next_offset"],
+    }).json()
+    assert first["items"] + second["items"] == full[:24]
+    item = first["items"][0]
+    assert client.get("/api/sim/content/" + item["content_slug"]).json() == item
+    with Session(con) as db:
+        archived_slug = db.query(SimContent.content_slug).join(SimCreator).filter(SimCreator.is_active.is_(False)).first()[0]
+    assert client.get("/api/sim/content/" + archived_slug).status_code == 404
+    videos = client.get("/api/sim/feed", params={**params, "videos": True}).json()
+    assert videos["items"] and all(row["video_path"] for row in videos["items"])
+    assert client.get("/api/sim/content/no-such-post").status_code == 404
 
 
 def test_diversification_handles_empty_and_uneven_populations():

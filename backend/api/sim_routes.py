@@ -183,6 +183,19 @@ def get_creator(handle: str, db: Session = Depends(get_db)):
     return _creator_payload(creator, include_contents=True)
 
 
+@router.get("/content/{slug}")
+def get_content(slug: str, db: Session = Depends(get_db)):
+    content = (
+        db.query(SimContent)
+        .options(joinedload(SimContent.creator), selectinload(SimContent.comments))
+        .filter(SimContent.content_slug == slug, SimContent.creator.has(SimCreator.is_active.is_(True)))
+        .one_or_none()
+    )
+    if content is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return _content_payload(content, include_creator=True)
+
+
 @router.get("/feed")
 def get_feed(
     demo_only: bool = True,
@@ -191,6 +204,8 @@ def get_feed(
     limit: int = Query(default=50, ge=1, le=5000),
     offset: int = Query(default=0, ge=0),
     through_id: int | None = Query(default=None, ge=1),
+    include_window: bool = False,
+    videos: bool = False,
     db: Session = Depends(get_db),
 ):
     query = (
@@ -198,18 +213,24 @@ def get_feed(
         .join(SimCreator)
         .filter(SimCreator.is_active.is_(True))
     )
-    if through_id is not None:
-        query = query.filter(SimContent.id <= through_id)
     if demo_only:
         query = query.filter(SimCreator.is_demo_creator.is_(True))
     if niche is not None:
         query = query.filter(SimCreator.niche == niche)
     if media_type is not None:
         query = query.filter(SimContent.media_type == media_type)
+    if videos:
+        query = query.filter(SimContent.video_path.is_not(None), SimContent.video_path != "")
+    if include_window and through_id is None:
+        through_id = query.with_entities(func.max(SimContent.id)).scalar()
+    if through_id is not None:
+        query = query.filter(SimContent.id <= through_id)
     chronological = query.order_by(SimContent.posted_at.desc(), SimContent.id.desc()).yield_per(128)
-    ids = list(islice(diversified_content_ids(chronological), offset, offset + limit))
+    ids = list(islice(diversified_content_ids(chronological), offset, offset + limit + int(include_window)))
+    has_more = len(ids) > limit
+    ids = ids[:limit]
     if not ids:
-        return []
+        return {"items": [], "through_id": through_id, "has_more": False, "next_offset": offset} if include_window else []
     contents = (
         db.query(SimContent)
         .options(joinedload(SimContent.creator), selectinload(SimContent.comments))
@@ -217,7 +238,10 @@ def get_feed(
         .all()
     )
     by_id = {content.id: content for content in contents}
-    return [_content_payload(by_id[content_id], include_creator=True) for content_id in ids if content_id in by_id]
+    items = [_content_payload(by_id[content_id], include_creator=True) for content_id in ids if content_id in by_id]
+    if include_window:
+        return {"items": items, "through_id": through_id, "has_more": has_more, "next_offset": offset + len(ids)}
+    return items
 
 
 @router.get("/stats")
