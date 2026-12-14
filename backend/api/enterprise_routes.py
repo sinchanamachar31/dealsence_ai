@@ -114,6 +114,7 @@ def _ensure_listings_populated(
 
     creators = (
         sim_db.query(SimCreator)
+        .filter(SimCreator.is_active.is_(True))
         .order_by(SimCreator.id.asc())
         .all()
     )
@@ -379,7 +380,9 @@ def list_enterprise_creators(
 ):
     _ensure_listings_populated(sim_db, core_db)
 
+    active_ids = [cid for cid, in sim_db.query(SimCreator.id).filter(SimCreator.is_active.is_(True))]
     query = core_db.query(CreatorPromotionListing).filter(
+        CreatorPromotionListing.sim_creator_id.in_(active_ids),
         CreatorPromotionListing.audience_demand_score
         >= min_demand_score
     )
@@ -447,7 +450,7 @@ def assign_creator_promotion(
     # Confirm that the creator exists.
     creator = (
         sim_db.query(SimCreator)
-        .filter(SimCreator.id == sim_creator_id)
+        .filter(SimCreator.id == sim_creator_id, SimCreator.is_active.is_(True))
         .first()
     )
 

@@ -1,0 +1,847 @@
+{
+  "version": "DS-02B.1C",
+  "baseline": "DS-02B",
+  "approved_mapping_sha256": "7e0c74b64cb4f02e632e88f2882213e117d23c998974f7a6690455f146dd71e5",
+  "creators": [
+    {
+      "creator_id": 1,
+      "previous_bio_sha256": "239c8dd5bdf61b7564fe2ea38dc65282caa3510789c344208614be9b2b6019d9",
+      "display_name": "Maya Narayanan",
+      "handle": "@mayaspoonful",
+      "bio": "Food and labels, side by side. Ragi for breakfast, chana for lunch, and the ingredient list before I buy."
+    },
+    {
+      "creator_id": 2,
+      "previous_bio_sha256": "1eb00a12ab5eac6567da9d4702559b5f08c17f3b911049173058802effe1ee37",
+      "display_name": "Kiara Sethi",
+      "handle": "@kiara.in.daylight",
+      "bio": "Skincare by the window. I show what spreads, what rinses clean and what the label actually says."
+    },
+    {
+      "creator_id": 3,
+      "previous_bio_sha256": "8ec9c3a8c6e5efcdf3db4a48859c126f8ecd5c70c911fcf520ec8c70ce663655",
+      "display_name": "Reyansh Malhotra",
+      "handle": "@rey.roomtorep",
+      "bio": "Room for a mat? That’ll do. Home strength, desk breaks and gear checks from grip to storage."
+    },
+    {
+      "creator_id": 4,
+      "previous_bio_sha256": "632a34219f9dc65f2f94c5e3868c8715ec15df2d9e92d09e290620a7627e4152",
+      "display_name": "Vihaan Kapoor",
+      "handle": "@vihaan.oneport",
+      "bio": "Small desks, fewer distractions. I test budget gear and study tools with one very real question: where does it fit?"
+    },
+    {
+      "creator_id": 5,
+      "previous_bio_sha256": "e518be05060436b4f49d9fc9bd83cd9c6e281923ea6a391181068b48d496a692",
+      "display_name": "Ishani Hegde",
+      "handle": "@ishani.keeps",
+      "bio": "A softer lamp, a secondhand vase, a jar that earns its shelf space. Small changes for the home I already have."
+    },
+    {
+      "creator_id": 6,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Ritvik Talwar",
+      "handle": "@ritvikt",
+      "bio": "Bowls built around whatever’s already open. Here for a good crunch and an honest yogurt taste test."
+    },
+    {
+      "creator_id": 7,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Afsana Menon",
+      "handle": "@afsana.tosses",
+      "bio": "Chana in the bowl, lemon on the board. I’ll tell you which bottle of oil I reach for and when."
+    },
+    {
+      "creator_id": 8,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Vani Suri",
+      "handle": "@tangwithvani",
+      "bio": "How tangy is that yogurt? How crisp is that cucumber? Lunch tastes better when I get the details right."
+    },
+    {
+      "creator_id": 9,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Tapan Bedi",
+      "handle": "@tapan_bedi",
+      "bio": "Cut, toss, pack. Lemon rice and chana salad that can make the trip to lunch."
+    },
+    {
+      "creator_id": 10,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Omkar Katyal",
+      "handle": "@omkar.portions",
+      "bio": "Lunch looks a lot less complicated in pieces: chana, a dip, some crunch, and whatever bowl is free."
+    },
+    {
+      "creator_id": 11,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Devanshi Barve",
+      "handle": "@devanshib",
+      "bio": "Oat bags get flipped over first. Then I figure out what’s going in the lunchbox."
+    },
+    {
+      "creator_id": 12,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "S. Nirmala Pillai",
+      "handle": "@nirmala.p",
+      "bio": "I pack lunch for the crunch. On the side: plain yogurt reviews and packaging claims read out loud."
+    },
+    {
+      "creator_id": 13,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Abir Lakhani",
+      "handle": "@abirlakhani",
+      "bio": "Weekend dosas, a big chana salad, and the habit of reading the serving size before anything else."
+    },
+    {
+      "creator_id": 14,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Parth Sabharwal",
+      "handle": "@parth.pantryshelf",
+      "bio": "A snack box is my afternoon plan. Oats and cooking oils get the shelf test before they earn a spot."
+    },
+    {
+      "creator_id": 15,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Mitali Mathur",
+      "handle": "@mitali.stirs",
+      "bio": "Ragi bubbling, cardamom in the air. I’m probably deciding whether the yogurt deserves a second spoonful."
+    },
+    {
+      "creator_id": 16,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Bharat Borkar",
+      "handle": "@bharat.borkar",
+      "bio": "Crisp dosa edges and lunch that packs without a fuss. A little prep does most of the work."
+    },
+    {
+      "creator_id": 17,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Rukmini Mody",
+      "handle": "@rukmi17",
+      "bio": "Afternoon snack drawer, meet a better box. Also tasting my way through plain coconut yogurt."
+    },
+    {
+      "creator_id": 18,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Pranesh Taneja",
+      "handle": "@pranesh.bowlfirst",
+      "bio": "Some mornings start with ragi and banana. The fruit and chana for later get packed while it cooks."
+    },
+    {
+      "creator_id": 19,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Nayantara Prabhu",
+      "handle": "@nayantarap",
+      "bio": "Serving size before slogans. Cooking oils get compared by the pan they’re headed for."
+    },
+    {
+      "creator_id": 20,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Kumud Kamat",
+      "handle": "@kumud.kamat",
+      "bio": "I’ve got opinions on cooking oils and a small box of roasted chana for the road."
+    },
+    {
+      "creator_id": 21,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Zehra Kazi",
+      "handle": "@zehraspoon",
+      "bio": "Tangy? Smooth? Good with fruit? Coconut yogurt and snack boxes get very specific reviews here."
+    },
+    {
+      "creator_id": 22,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Jatin Sodhi",
+      "handle": "@jatinpacks",
+      "bio": "Lunch should scale up with a bigger bowl. Chana salad, snack boxes and cooking oils I can explain in a sentence."
+    },
+    {
+      "creator_id": 23,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Abeer Naidu",
+      "handle": "@abeer_naidu",
+      "bio": "I pack fruit and roasted chana first. The yogurt earns its place one spoon at a time."
+    },
+    {
+      "creator_id": 24,
+      "previous_bio_sha256": "a11430dd89e7cfce79cee426d2d81388604976becfc2daa1048a390da87ec894",
+      "display_name": "Suhasini Gawde",
+      "handle": "@suhasini.pan",
+      "bio": "The pan’s for millet dosas. The bowl’s for dahi and chickpeas. I’ll show where the oil fits."
+    },
+    {
+      "creator_id": 25,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Ahan Luthra",
+      "handle": "@ahanluthra",
+      "bio": "Gel versus cream at the sink. I care how it rinses, how it feels and what the bottle says."
+    },
+    {
+      "creator_id": 26,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Yuvan Parekh",
+      "handle": "@yuvan.layers",
+      "bio": "Morning layers, gel versus cream, and a toner review that leaves room to skip it."
+    },
+    {
+      "creator_id": 27,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Lopa Dhar",
+      "handle": "@lopainlight",
+      "bio": "I take sunscreen to the window so you can actually see the finish. Morning routine goes in order below."
+    },
+    {
+      "creator_id": 28,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Fiza Contractor",
+      "handle": "@fiza.c",
+      "bio": "A closer look at cleanser labels, fragrance wording and sunscreen finishes in daylight."
+    },
+    {
+      "creator_id": 29,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Aviraj Nair",
+      "handle": "@aviraj.am",
+      "bio": "A short morning routine and a little patience for anything new. I’d rather finish what’s on the shelf."
+    },
+    {
+      "creator_id": 30,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Naman Sahni",
+      "handle": "@namansahni",
+      "bio": "One new product at a time. Here’s the label wording I look for before the patch-test reminder."
+    },
+    {
+      "creator_id": 31,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Tuhina Gole",
+      "handle": "@tuhina.swatches",
+      "bio": "Give me a daylight swatch and the back of the box. Gel or cream is only half the story."
+    },
+    {
+      "creator_id": 32,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Ahalya Rao",
+      "handle": "@ahalya_r",
+      "bio": "Evening shelf: the basics. Toner reviews for anyone wondering where the extra bottle would fit."
+    },
+    {
+      "creator_id": 33,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Harit Vora",
+      "handle": "@harit.reads",
+      "bio": "Ceramides, fragrance terms, toner claims. I read the whole label and then see how it feels."
+    },
+    {
+      "creator_id": 34,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Siddhant Bawa",
+      "handle": "@sidbawa",
+      "bio": "I turn the cleanser bottle around before I open it. Ingredient lists, rinse feel and the fine print."
+    },
+    {
+      "creator_id": 35,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Krupa Amin",
+      "handle": "@krupa.window",
+      "bio": "First the routine, then the window test. Sunscreen finish is much easier to talk about when you can see it."
+    },
+    {
+      "creator_id": 36,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Vivek Raut",
+      "handle": "@vivek.raut",
+      "bio": "Two textures on the counter, a short routine before bed. That’s about the size of it."
+    },
+    {
+      "creator_id": 37,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Nivedita Dube",
+      "handle": "@nivedita.sinkside",
+      "bio": "Daylight sunscreen checks and an easy evening routine. I stop to read the fragrance line too."
+    },
+    {
+      "creator_id": 38,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Arul Selvan",
+      "handle": "@arulselvan",
+      "bio": "Does it spread, rinse and fit the routine? I like a skincare review with a beginning and an end."
+    },
+    {
+      "creator_id": 39,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Sargam Chadha",
+      "handle": "@sargamc",
+      "bio": "Why is ceramide on the front? How does this toner feel? Small skincare questions, answered slowly."
+    },
+    {
+      "creator_id": 40,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Rimjhim Sarkar",
+      "handle": "@rimjhim.rinse",
+      "bio": "An honest rinse test and a second look at the label. Toners can come along if they have something to say."
+    },
+    {
+      "creator_id": 41,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Esha Antani",
+      "handle": "@esha.afterwash",
+      "bio": "A comfortable routine when the shelf feels busy. Gentle evenings and space between new products."
+    },
+    {
+      "creator_id": 42,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Nirbhay Guha",
+      "handle": "@nirbhay.g",
+      "bio": "My skincare reviews go from the label to daylight to the bathroom shelf. Here’s what I notice at each stop."
+    },
+    {
+      "creator_id": 43,
+      "previous_bio_sha256": "a70a07fdcb47d27bf1cf571d13f288ee192d9de1dadb5b95fab06a0da9dbd9e1",
+      "display_name": "Hiral Panchal",
+      "handle": "@hiralpanchal",
+      "bio": "Still reading ingredient lists, still giving routines time. Ceramides explained without the shelf overhaul."
+    },
+    {
+      "creator_id": 44,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Samaira Chitale",
+      "handle": "@samaira.rep",
+      "bio": "A few good rows, a bodyweight circuit, and dumbbells that can disappear when I need the floor back."
+    },
+    {
+      "creator_id": 45,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Darsh Wadhwa",
+      "handle": "@darsh.matroll",
+      "bio": "Mats get rolled up. Rollers get pressed. Grip and firmness reviews from my bit of floor."
+    },
+    {
+      "creator_id": 46,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Uday Haldar",
+      "handle": "@uday.h",
+      "bio": "Light bands and a quiet finish. Home sessions that leave time to put the gear away."
+    },
+    {
+      "creator_id": 47,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Sajani Nagpal",
+      "handle": "@sajani.beforeafter",
+      "bio": "The bit before the workout and the bit after. Plus a mat comparison, because the floor matters too."
+    },
+    {
+      "creator_id": 48,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Alka Khetan",
+      "handle": "@alka.khetan",
+      "bio": "How firm is that roller? How slowly can I start? The warm-up gets its own time here."
+    },
+    {
+      "creator_id": 49,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Nishant Lamba",
+      "handle": "@nishant.tucksaway",
+      "bio": "Weights I can tuck away and cooldowns that don’t need an audience."
+    },
+    {
+      "creator_id": 50,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "A. Raghavendra Murthy",
+      "handle": "@raghavendra.m",
+      "bio": "Five minutes away from the desk. Then a couple of practice reps before I get going."
+    },
+    {
+      "creator_id": 51,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Avni Shelar",
+      "handle": "@avnishelar",
+      "bio": "Bodyweight rounds and resistance bands. I always show the easier first round."
+    },
+    {
+      "creator_id": 52,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Oviya Bendre",
+      "handle": "@oviya.slowstart",
+      "bio": "Heel stays down. Take your time. Ankle mobility and a cooldown you can ease into."
+    },
+    {
+      "creator_id": 53,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Keshav Wagle",
+      "handle": "@keshavwagle",
+      "bio": "I like a good floor circuit and a slower finish. Foam rollers get judged on feel and handling."
+    },
+    {
+      "creator_id": 54,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Prithvi Sarin",
+      "handle": "@prithvi.pull",
+      "bio": "A steadier row, a heel that stays down, and an easy walk once I’m done."
+    },
+    {
+      "creator_id": 55,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Charu Chavan",
+      "handle": "@charu.c",
+      "bio": "Home workouts with space left over. Circuits, ankle drills and dumbbells that adjust without a fuss."
+    },
+    {
+      "creator_id": 56,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Nalin Rawat",
+      "handle": "@nalin.downshift",
+      "bio": "Cooldowns go at their own pace. Foam roller reviews cover how firm they really feel."
+    },
+    {
+      "creator_id": 57,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Chhavi Makhija",
+      "handle": "@chhavi_m",
+      "bio": "A little walking, an easy breath, and the less glamorous question: how hard is that foam roller?"
+    },
+    {
+      "creator_id": 58,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Anik Chatterji",
+      "handle": "@anikchatterji",
+      "bio": "A practice round before the circuit. Afterward, a look at the roller I actually have room to use."
+    },
+    {
+      "creator_id": 59,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Nalini Seth",
+      "handle": "@nalini.formcheck",
+      "bio": "Mat grip, ankles in view, then the row. Camera angles matter when you want to see what moved."
+    },
+    {
+      "creator_id": 60,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Ranjana Giri",
+      "handle": "@ranjanagiri",
+      "bio": "Start easy, find a pace for the circuit, walk it out. The whole session fits on one card."
+    },
+    {
+      "creator_id": 61,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Disha Sane",
+      "handle": "@disha.grip",
+      "bio": "I check the bands, unroll the mat and do a few practice reps. The setup gets camera time too."
+    },
+    {
+      "creator_id": 62,
+      "previous_bio_sha256": "f9fb86e04b8deacf112f06d0d7e85d1ebed072b263280cbb6399f9dcd3f0217e",
+      "display_name": "Anmol Kinger",
+      "handle": "@anmol.k9",
+      "bio": "Can I grip it? Can I stash it? Home dumbbells and mats get both questions."
+    },
+    {
+      "creator_id": 63,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Meenal Tiwari",
+      "handle": "@meenal.blocks",
+      "bio": "Exam week in chunks I can actually finish. Timer reviews come with the breaks included."
+    },
+    {
+      "creator_id": 64,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Sonal Bakshi",
+      "handle": "@sonalbakshi",
+      "bio": "I try the keys, check the ports and see if the notes will export. Little things add up at a desk."
+    },
+    {
+      "creator_id": 65,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Arvind Balan",
+      "handle": "@arvind.routes",
+      "bio": "Cable route, deadline list, a little room for surprises. My weekly reset starts at the desk."
+    },
+    {
+      "creator_id": 66,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Sohan Grover",
+      "handle": "@sohan.lampcheck",
+      "bio": "I test the study lamp with a timer running. Then I close the desk down before tomorrow’s checklist."
+    },
+    {
+      "creator_id": 67,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Yamini Karandikar",
+      "handle": "@yaminik",
+      "bio": "Study checklists and USB hubs. I want to know what I need before opening either the calendar or the cart."
+    },
+    {
+      "creator_id": 68,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Saba Qureshi",
+      "handle": "@saba.onewindow",
+      "bio": "Lamp on, one tab open. I test note apps for the moment Wi-Fi drops and the assignment still needs doing."
+    },
+    {
+      "creator_id": 69,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Aarohan Tuli",
+      "handle": "@aarohant",
+      "bio": "An exam plan with breaks, a note app with export, and a home screen I can stand to look at."
+    },
+    {
+      "creator_id": 70,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Viraj Alur",
+      "handle": "@viraj.underdesk",
+      "bio": "The lamp should fit. The cable should reach. Small desk checks, filmed low enough to see both."
+    },
+    {
+      "creator_id": 71,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Ipsita Sen",
+      "handle": "@ipsita.exports",
+      "bio": "I compare note apps with exam week in mind. Search and export get a proper try before I settle in."
+    },
+    {
+      "creator_id": 72,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Yutika Nene",
+      "handle": "@yutika.nene",
+      "bio": "The timer can remind me to stop. The exam checklist can stay short."
+    },
+    {
+      "creator_id": 73,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Rudra Bahl",
+      "handle": "@rudra.tap",
+      "bio": "Keyboard feel and focus timers. Sound on for the keys, alerts off when I’m trying to work."
+    },
+    {
+      "creator_id": 74,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Kunal Bhasin",
+      "handle": "@kunalbhasin",
+      "bio": "Ports you can reach and lamp buttons you can find in the dark. Small desk gear earns close-ups."
+    },
+    {
+      "creator_id": 75,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Srishti Purohit",
+      "handle": "@srishti.folds",
+      "bio": "What folds into the bag? What lights the page? What can I mute? Small study setups, one check at a time."
+    },
+    {
+      "creator_id": 76,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Paavan Vakil",
+      "handle": "@paavan.unplugs",
+      "bio": "A reset for both kinds of tangles: cables under the desk and deadlines on the calendar."
+    },
+    {
+      "creator_id": 77,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Mrunal Andhare",
+      "handle": "@mrunala",
+      "bio": "A phone stand needs to stay put. A note app needs to find the thing I wrote yesterday."
+    },
+    {
+      "creator_id": 78,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Sarthak Mistry",
+      "handle": "@sarthak.plugged",
+      "bio": "From the first keypress to the last timer alert. I also show the wires I had to move to get there."
+    },
+    {
+      "creator_id": 79,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Debjani Moitra",
+      "handle": "@debjani.quiets",
+      "bio": "Fewer buzzes while I work. Focus timers and phone settings that leave the next step easy to find."
+    },
+    {
+      "creator_id": 80,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Rachita Kapadia",
+      "handle": "@rachitakapadia",
+      "bio": "Small keyboard, actual typing. Cleaner cable route, actual reach. I check both before calling it tidy."
+    },
+    {
+      "creator_id": 81,
+      "previous_bio_sha256": "6e443e33ac51d509c7711d3148c36b95e0737e3981664168ebe154200c020d05",
+      "display_name": "Madhura Dighe",
+      "handle": "@madhura.ports",
+      "bio": "Two little checks before I switch tools: what plugs in and what comes back out. Hubs and note apps."
+    },
+    {
+      "creator_id": 82,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Eshan Kohli",
+      "handle": "@eshankohli",
+      "bio": "A rescued vase by the door and a jar back in the kitchen. I like things better when they get another job."
+    },
+    {
+      "creator_id": 83,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Gargi Acharya",
+      "handle": "@gargi.makesroom",
+      "bio": "A lamp beside the book, a little space beside the vase. Small corners with room to breathe."
+    },
+    {
+      "creator_id": 84,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Tishya Dhawan",
+      "handle": "@tishya.d",
+      "bio": "I keep the jar, fold the cloth, and turn on the brass lamp. Home changes I can make with what’s here."
+    },
+    {
+      "creator_id": 85,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Vikram Thaker",
+      "handle": "@vikrambyhand",
+      "bio": "Mug handles, linen drape, brass finishes. I like an object more once I know how to live with it."
+    },
+    {
+      "creator_id": 86,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Siddhesh Korde",
+      "handle": "@siddhesh.korde",
+      "bio": "A shelf with a gap and a laundry corner I can find things in. The mending basket stays."
+    },
+    {
+      "creator_id": 87,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Roshni Merchant",
+      "handle": "@roshni.clay",
+      "bio": "I look at the handle before I buy the mug and under the planter before I set it down."
+    },
+    {
+      "creator_id": 88,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Nusrat Mir",
+      "handle": "@nusratmir",
+      "bio": "Linen in the afternoon light. Brass care when the light shows every fingerprint."
+    },
+    {
+      "creator_id": 89,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Aaryan Walia",
+      "handle": "@aaryan.reuses",
+      "bio": "A linen curtain softens the room. A refill review tells you the less pretty part: directions, scent and packaging."
+    },
+    {
+      "creator_id": 90,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Daksh Kanade",
+      "handle": "@daksh.cornerlight",
+      "bio": "An old lamp for the corner and a cleaning refill with directions I can actually follow."
+    },
+    {
+      "creator_id": 91,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Mridula Bose",
+      "handle": "@mridula.b",
+      "bio": "A mending basket, a refill jar and a saucer under the plant. Little fixes for surfaces I use every day."
+    },
+    {
+      "creator_id": 92,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Anupama Katre",
+      "handle": "@anu.katre",
+      "bio": "Linen at the window and a secondhand vase by the door. I move things around until the light catches."
+    },
+    {
+      "creator_id": 93,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Akhilesh Sapre",
+      "handle": "@akhileshs",
+      "bio": "Soft light on the curtain, a dry tray under the pot. I like a corner that looks good and works."
+    },
+    {
+      "creator_id": 94,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Kartik Thatte",
+      "handle": "@kartik.movesvases",
+      "bio": "I shift the vase, wait for the light and leave space for the plant. Sometimes that’s the whole room refresh."
+    },
+    {
+      "creator_id": 95,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Aparna Sukthankar",
+      "handle": "@aparna.glaze",
+      "bio": "A mug handle I can hold, a planter tray I remember to use, a kitchen jar back in rotation."
+    },
+    {
+      "creator_id": 96,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Chinmay Pai",
+      "handle": "@chinmaypai",
+      "bio": "The jars already work. The plant just needs a tray. Small home swaps with very little shopping."
+    },
+    {
+      "creator_id": 97,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Lavanya Kulkarni",
+      "handle": "@lavanya.k",
+      "bio": "How a mug feels, what gets mended, where the shelf needs a gap. The small stuff makes the room."
+    },
+    {
+      "creator_id": 98,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Sanchit Pathak",
+      "handle": "@sanchit.cares",
+      "bio": "Some brass gets left alone. Some laundry supplies get a jar. I check what belongs where and why."
+    },
+    {
+      "creator_id": 99,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Binal Modak",
+      "handle": "@binalmodak",
+      "bio": "Refill directions, a planter tray and the right care for the brass finish. Home reviews for the fine print."
+    },
+    {
+      "creator_id": 100,
+      "previous_bio_sha256": "d79033f72bb316ac5b803ff7f735588c240900dfc78ecfe408696cf0778c7dec",
+      "display_name": "Shalmali Deodhar",
+      "handle": "@shalmali.shelf",
+      "bio": "A little air on the shelf, a tray under the pot, a basket for mending. Home tweaks that carry their weight."
+    },
+    {
+      "creator_id": 101,
+      "previous_bio_sha256": "f16ba492247d5c64711d483d661105c513b79cff36472f2663720ec4c270715e",
+      "display_name": "Manasi Rege",
+      "handle": "@manasi.seams",
+      "bio": "Linen on repeat, silver with a cotton kurta, and a closer look at the seams before I buy."
+    },
+    {
+      "creator_id": 102,
+      "previous_bio_sha256": "1e2093875182aff95ab604fac4b030ee2f5476ecea05a444ab896dd42ae0ee60",
+      "display_name": "Guneet Kalra",
+      "handle": "@guneet.rewears",
+      "bio": "A cotton kurta for the festive bits. Denim for later. I like a wardrobe that can turn a corner."
+    },
+    {
+      "creator_id": 103,
+      "previous_bio_sha256": "3445d92ac60ccbce6220ee83cfdc1b51aebaa50fe9170097d5852ab9f69fb39a",
+      "display_name": "Shazia Inamdar",
+      "handle": "@shaziainamdar",
+      "bio": "The jacket has to move. The linen has to layer. I’ll show where the stitching helps or gets in the way."
+    },
+    {
+      "creator_id": 104,
+      "previous_bio_sha256": "0bea2018a4ba507067451c4ba95ab0ff8941e69c52f5acf70b7838cf3b7fb51f",
+      "display_name": "Nehal Vashisht",
+      "handle": "@nehal.v",
+      "bio": "A loafers swap, a linen repeat, a little silver with handloom cotton. That’s a week’s worth of ideas for me."
+    },
+    {
+      "creator_id": 105,
+      "previous_bio_sha256": "f8775f34bced42fb4c707c06b6a848373fddb6ebb1298e13b3e9480104aaaa13",
+      "display_name": "Aamna Kher",
+      "handle": "@aamna.turnsleeve",
+      "bio": "I show the inside of the jacket too. Linen repeats and a cotton kurta with the silver kept simple."
+    },
+    {
+      "creator_id": 106,
+      "previous_bio_sha256": "f16ba492247d5c64711d483d661105c513b79cff36472f2663720ec4c270715e",
+      "display_name": "Dhruv Marathe",
+      "handle": "@dhruvmarathe",
+      "bio": "Denim after errands, a cotton kurta on festive days. Shirts and jackets get a close look at the stitching."
+    },
+    {
+      "creator_id": 107,
+      "previous_bio_sha256": "1e2093875182aff95ab604fac4b030ee2f5476ecea05a444ab896dd42ae0ee60",
+      "display_name": "Aseem Dandekar",
+      "handle": "@aseem.cuffs",
+      "bio": "What changes between coffee and dinner? Usually the shoes. Then I look at the cuffs."
+    },
+    {
+      "creator_id": 108,
+      "previous_bio_sha256": "3445d92ac60ccbce6220ee83cfdc1b51aebaa50fe9170097d5852ab9f69fb39a",
+      "display_name": "Suhani Vohra",
+      "handle": "@suhani.3ways",
+      "bio": "Three linen pieces go a long way. I mix in denim and save a little silver for the cotton kurta."
+    },
+    {
+      "creator_id": 109,
+      "previous_bio_sha256": "0bea2018a4ba507067451c4ba95ab0ff8941e69c52f5acf70b7838cf3b7fb51f",
+      "display_name": "Trisha Dasgupta",
+      "handle": "@trishadg",
+      "bio": "Linen creases, cotton seams and silver accents. I show how the clothes look after I’ve moved around in them."
+    },
+    {
+      "creator_id": 110,
+      "previous_bio_sha256": "f8775f34bced42fb4c707c06b6a848373fddb6ebb1298e13b3e9480104aaaa13",
+      "display_name": "Shaurya Madan",
+      "handle": "@shaurya.madan",
+      "bio": "From a cotton kurta to denim and loafers. Fit comes first, especially in the jacket."
+    },
+    {
+      "creator_id": 111,
+      "previous_bio_sha256": "f16ba492247d5c64711d483d661105c513b79cff36472f2663720ec4c270715e",
+      "display_name": "Rasika Gokhale",
+      "handle": "@rasika.repeat",
+      "bio": "I rewear the linen and examine the jacket. A handloom kurta with silver gets its own moment."
+    },
+    {
+      "creator_id": 112,
+      "previous_bio_sha256": "1e2093875182aff95ab604fac4b030ee2f5476ecea05a444ab896dd42ae0ee60",
+      "display_name": "Laksh Tandon",
+      "handle": "@laksh_t",
+      "bio": "Same denim, different shoes. Then linen on repeat and silver with a cotton kurta."
+    },
+    {
+      "creator_id": 113,
+      "previous_bio_sha256": "3445d92ac60ccbce6220ee83cfdc1b51aebaa50fe9170097d5852ab9f69fb39a",
+      "display_name": "Pallavi Rajan",
+      "handle": "@pallavirajan",
+      "bio": "Cotton layers and linen pieces, shown close enough to see the seams. Silver when the outfit asks for it."
+    },
+    {
+      "creator_id": 114,
+      "previous_bio_sha256": "0bea2018a4ba507067451c4ba95ab0ff8941e69c52f5acf70b7838cf3b7fb51f",
+      "display_name": "Kuhu Mukherji",
+      "handle": "@kuhu.fittingroom",
+      "bio": "The shirt gets a fit check, the denim gets a second outing, and the cotton kurta gets the silver."
+    },
+    {
+      "creator_id": 115,
+      "previous_bio_sha256": "f8775f34bced42fb4c707c06b6a848373fddb6ebb1298e13b3e9480104aaaa13",
+      "display_name": "Ritesh Vaid",
+      "handle": "@riteshvaid",
+      "bio": "First I check the fabric. Then I see whether the jacket works over linen or with the same old denim."
+    },
+    {
+      "creator_id": 116,
+      "previous_bio_sha256": "f16ba492247d5c64711d483d661105c513b79cff36472f2663720ec4c270715e",
+      "display_name": "Pihu Dutt",
+      "handle": "@pihu.until.dinner",
+      "bio": "Daytime denim can stay for dinner. Linen can get another turn. A little silver does the festive work."
+    },
+    {
+      "creator_id": 117,
+      "previous_bio_sha256": "1e2093875182aff95ab604fac4b030ee2f5476ecea05a444ab896dd42ae0ee60",
+      "display_name": "Tejas Pendse",
+      "handle": "@tejas.onrepeat",
+      "bio": "Some linen gets worn twice in a week here. The seams and the handloom cotton get shown up close."
+    },
+    {
+      "creator_id": 118,
+      "previous_bio_sha256": "3445d92ac60ccbce6220ee83cfdc1b51aebaa50fe9170097d5852ab9f69fb39a",
+      "display_name": "Gul Panjwani",
+      "handle": "@gul.panjwani",
+      "bio": "Silver on cotton, loafers with denim. If a jacket feels stiff, you’ll see it when I move."
+    },
+    {
+      "creator_id": 119,
+      "previous_bio_sha256": "0bea2018a4ba507067451c4ba95ab0ff8941e69c52f5acf70b7838cf3b7fb51f",
+      "display_name": "Ishika Venkataraman",
+      "handle": "@ishikav",
+      "bio": "Fewer outfit changes, better pairings. I test shirt fit and show the linen and denim I keep working back in."
+    },
+    {
+      "creator_id": 120,
+      "previous_bio_sha256": "f8775f34bced42fb4c707c06b6a848373fddb6ebb1298e13b3e9480104aaaa13",
+      "display_name": "Rishabh Bagga",
+      "handle": "@rishabh.afterfive",
+      "bio": "Day denim to dinner, linen on repeat, a cotton kurta when the mood shifts. I always look at the seams."
+    }
+  ]
+}

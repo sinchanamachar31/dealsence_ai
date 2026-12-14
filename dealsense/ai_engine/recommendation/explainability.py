@@ -102,15 +102,33 @@ def generate_recommendation_explanation(
     if not score_penalties:
         score_penalties.append("Balanced multi-factor alignment across all evaluated dimensions")
 
+    from ai_engine.preprocessing.influencer_preprocessing import split_missing_fields
+
     missing = creator.get("missing_fields", [])
-    missing_summary = f"Missing {len(missing)} fields: {', '.join(missing)}" if missing else "Complete profile evidence"
+    missing_core, missing_opt = split_missing_fields(missing)
+    if missing_core and missing_opt:
+        missing_summary = (
+            f"Missing {len(missing_core)} core fields ({', '.join(missing_core)}) "
+            f"and {len(missing_opt)} optional telemetry fields ({', '.join(missing_opt)})"
+        )
+    elif missing_core:
+        missing_summary = f"Missing {len(missing_core)} core fields: {', '.join(missing_core)}"
+    elif missing_opt:
+        missing_summary = f"Complete core profile; missing {len(missing_opt)} optional telemetry fields: {', '.join(missing_opt)}"
+    else:
+        missing_summary = "Complete profile evidence"
 
     # Counterfactual what-if analysis grounded in weakest dimension or missing info
     lowest_factor = sorted(factors, key=lambda x: x[2])[0]
-    if missing:
+    if missing_core and confidence_penalty > 0:
         what_if = (
-            f"Verifying missing profile fields ({', '.join(missing[:3])}) would remove the "
+            f"Verifying missing core profile fields ({', '.join(missing_core[:3])}) would remove the "
             f"-{confidence_penalty:.1f} pt uncertainty penalty and unlock higher ranking confidence."
+        )
+    elif missing_opt and price_is_estimated:
+        what_if = (
+            f"Supplying optional telemetry ({', '.join(missing_opt[:3])}) or a verified rate card "
+            "would raise profile verification confidence."
         )
     elif "Budget" in lowest_factor[0]:
         what_if = "Increasing marketing budget by 15% would elevate this creator's budget fit and overall rank."

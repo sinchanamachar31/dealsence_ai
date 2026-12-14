@@ -4,7 +4,7 @@ import os
 import statistics
 import sys
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import httpx
 import psutil
@@ -228,6 +228,93 @@ async def benchmark_api_endpoints(products: List[Dict[str, Any]], api_iterations
             "negative_budget_status": err_invalid.status_code,
             "missing_influencer_compare_status": err_not_found.status_code,
         },
+    }
+
+
+def benchmark_multimode_latency(
+    external_candidates: List[Dict[str, Any]],
+    products: List[Dict[str, Any]],
+    warm_rounds: int = 3,
+    engine: Optional[SmartMatchingEngine] = None,
+) -> Dict[str, Any]:
+    """Benchmarks cold-start and warm latencies across synthetic_dataset, instagram_backend, and combined."""
+    process = psutil.Process(os.getpid())
+    mem_before_init_mb = process.memory_info().rss / (1024 * 1024)
+
+    init_ms = 0.0
+    if engine is None:
+        t0 = time.perf_counter()
+        engine = SmartMatchingEngine(
+            dataset_path="ai_engine/datasets/processed/unified_influencers.json",
+            nlp_model_path="ai_engine/artifacts/nlp_vectorizer.joblib",
+        )
+        init_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    mem_after_init_mb = process.memory_info().rss / (1024 * 1024)
+    sample_products = products[: min(5, len(products))] or FALLBACK_PRODUCTS
+
+    mode_results: Dict[str, Dict[str, Any]] = {}
+    for source_mode in ("synthetic_dataset", "instagram_backend", "combined"):
+        ext_arg = external_candidates if source_mode in {"instagram_backend", "combined"} else None
+
+        # Cold first request (populating ad-hoc/query caches for this mode)
+        t_cold_0 = time.perf_counter()
+        cold_recs = engine.recommend(
+            product_profile=sample_products[0],
+            top_k=10,
+            strict_budget=False,
+            external_candidates=ext_arg,
+            candidate_source=source_mode,
+        )
+        cold_ms = round((time.perf_counter() - t_cold_0) * 1000.0, 2)
+
+        # Warm requests across products & rounds
+        warm_latencies_ms: List[float] = []
+        warm_t0 = time.perf_counter()
+        for _ in range(warm_rounds):
+            for prod in sample_products:
+                t0 = time.perf_counter()
+                engine.recommend(
+                    product_profile=prod,
+                    top_k=10,
+                    strict_budget=False,
+                    external_candidates=ext_arg,
+                    candidate_source=source_mode,
+                )
+                warm_latencies_ms.append((time.perf_counter() - t0) * 1000.0)
+        warm_total_sec = max(0.001, time.perf_counter() - warm_t0)
+
+        candidate_count = (
+            len(engine.influencers)
+            if source_mode == "synthetic_dataset"
+            else (
+                len(external_candidates)
+                if source_mode == "instagram_backend"
+                else len(engine.influencers) + len(external_candidates)
+            )
+        )
+        mode_results[source_mode] = {
+            "candidate_pool_size": candidate_count,
+            "cold_first_request_ms": cold_ms,
+            "warm_request_count": len(warm_latencies_ms),
+            "warm_latency_ms": _latency_summary(warm_latencies_ms),
+            "warm_throughput_req_per_sec": round(len(warm_latencies_ms) / warm_total_sec, 2),
+            "sample_returned_count": len(cold_recs),
+        }
+
+    mem_final_mb = process.memory_info().rss / (1024 * 1024)
+    return {
+        "benchmark_type": "PHASE3_MULTIMODE_PERFORMANCE_BENCHMARK",
+        "synthetic_dataset_size": len(engine.influencers),
+        "instagram_candidates_size": len(external_candidates),
+        "engine_init_ms": init_ms,
+        "memory_usage_mb": {
+            "initial_rss_mb": round(mem_before_init_mb, 2),
+            "after_init_rss_mb": round(mem_after_init_mb, 2),
+            "final_rss_mb": round(mem_final_mb, 2),
+            "benchmark_delta_mb": round(mem_final_mb - mem_after_init_mb, 2),
+        },
+        "modes": mode_results,
     }
 
 

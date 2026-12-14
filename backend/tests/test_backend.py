@@ -9,6 +9,8 @@ from sqlalchemy.orm import sessionmaker
 from backend.main import app
 from backend.database.sim_db import Base, get_sim_db
 from backend.database.core_db import CoreBase, get_core_db
+from backend.api.sim_routes import _creator_payload
+from backend.models.sim_models import SimCreator
 from backend.models import core_models  # noqa: F401
 
 
@@ -78,6 +80,55 @@ def test_health_endpoints(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_public_creator_payload_does_not_expose_login_email():
+    creator = SimCreator(
+        id=1,
+        handle="@public.profile",
+        display_name="Public Profile",
+        login_email="private@example.invalid",
+        niche="Food",
+        is_active=True,
+    )
+
+    payload = _creator_payload(creator)
+
+    assert "login_email" not in payload
+
+
+def test_match_feedback_rejects_inactive_creator():
+    from unittest.mock import Mock
+
+    from fastapi import HTTPException
+
+    from backend.api.match_routes import MatchFeedbackRequest, create_match_feedback
+
+    core_query = Mock()
+    core_query.filter.return_value = core_query
+    core_query.first.return_value = 1
+    core_db = Mock()
+    core_db.query.return_value = core_query
+
+    sim_query = Mock()
+    sim_query.filter.return_value = sim_query
+    sim_query.first.return_value = None
+    sim_db = Mock()
+    sim_db.query.return_value = sim_query
+
+    request = MatchFeedbackRequest(
+        enterprise_id=1,
+        sim_creator_id=2,
+        product_name="Test product",
+        decision="accept",
+        reason="Relevant profile",
+    )
+    with pytest.raises(HTTPException) as error:
+        create_match_feedback(request, core_db, sim_db)
+
+    assert error.value.status_code == 404
+    assert any(getattr(getattr(condition, "left", None), "key", None) == "is_active"
+               for condition in sim_query.filter.call_args.args)
 
 
 def test_enterprise_creation(client):

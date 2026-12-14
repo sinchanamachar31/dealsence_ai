@@ -43,7 +43,8 @@ def analyze_engagement_health(influencer: Dict[str, Any]) -> Dict[str, Any]:
     tier = influencer.get("follower_tier", "micro")
     benchmark = TIER_BENCHMARKS.get(tier, 3.0)
     
-    er = influencer.get("engagement_rate")
+    raw_er = influencer.get("engagement_rate")
+    raw_reported_er = influencer.get("reported_engagement_rate")
     raw_fake_pct = influencer.get("fake_followers_pct")
     fake_pct = float(raw_fake_pct or 0.0)
     likes = influencer.get("average_likes")
@@ -53,25 +54,33 @@ def analyze_engagement_health(influencer: Dict[str, Any]) -> Dict[str, Any]:
     strengths = []
     limitations = []
     anomaly_flags = []
-    missing_metrics = 0
+    missing_core_metrics = 0
+    missing_optional_metrics = 0
 
     computed_er = calculate_engagement_rate(likes, comments, followers)
-    if er is None and computed_er is not None:
-        er = computed_er
-        limitations.append("Reported engagement rate missing; derived from likes and comments")
-    elif er is None:
-        missing_metrics += 1
+    reported_er = (
+        float(raw_reported_er)
+        if raw_reported_er is not None and not isinstance(raw_reported_er, bool)
+        else (
+            float(raw_er)
+            if raw_er is not None and not isinstance(raw_er, bool)
+            else None
+        )
+    )
+    er = computed_er if computed_er is not None else reported_er
+    if er is None:
+        missing_core_metrics += 1
 
     if likes is None or comments is None:
-        missing_metrics += 1
+        missing_core_metrics += 1
         limitations.append("Average likes or comments missing; engagement verification incomplete")
 
-    # 1. Base engagement score calculation
+    # 1. Base engagement score calculation using authoritative ER
     if er is None:
         base_score = 40.0
         limitations.append("Engagement rate not recorded; conservative baseline applied")
     else:
-        er = float(er)
+        er = round(float(er), 2)
         ratio = er / benchmark
         if ratio >= 1.5:
             base_score = 85.0 + min(15.0, (ratio - 1.5) * 10.0)
@@ -87,44 +96,50 @@ def analyze_engagement_health(influencer: Dict[str, Any]) -> Dict[str, Any]:
             base_score = max(20.0, ratio * 80.0)
             limitations.append(f"Subdued engagement rate ({er}%); indicates passive audience or broad content reach")
 
-        if computed_er is not None and er > 0:
-            rel_diff = abs(er - computed_er) / max(er, 0.01)
+        if computed_er is not None and reported_er is not None and reported_er > 0:
+            rel_diff = abs(reported_er - computed_er) / max(reported_er, 0.01)
             if rel_diff > 0.15:
-                base_score -= 5.0
                 anomaly_flags.append(
-                    f"Reported ER ({er}%) differs from calculated ER ({computed_er}%)"
+                    f"Reported ER ({round(reported_er, 2)}%) differs from calculated ER ({computed_er}%)"
                 )
-                limitations.append("Engagement rate calculation inconsistency flagged")
+                limitations.append("Reported vs. calculated engagement rate difference noted (calculated ER used)")
 
-    # 2. Fake followers / bot analysis (Evaluated independently of ER)
+    # 2. Fake followers / non-organic audience analysis (Evaluated independently of ER)
     if raw_fake_pct is None:
-        missing_metrics += 1
-        limitations.append("Estimated fake/bot follower percentage unavailable")
+        missing_optional_metrics += 1
+        limitations.append("Estimated non-organic follower percentage unavailable (optional telemetry)")
     elif fake_pct > 25.0:
         base_score -= 20.0
-        anomaly_flags.append(f"High suspected bot presence ({fake_pct}%); dilutes real impression reach")
-        limitations.append(f"Elevated non-organic followers ({fake_pct}%)")
+        anomaly_flags.append(f"Elevated non-organic follower estimate ({round(fake_pct, 2)}%); review audience reach quality")
+        limitations.append(f"Elevated non-organic followers ({round(fake_pct, 2)}%)")
     elif fake_pct > 12.0:
         base_score -= 8.0
-        anomaly_flags.append(f"Moderate bot presence ({fake_pct}%)")
-        limitations.append(f"Moderate non-organic follower estimate ({fake_pct}%)")
+        anomaly_flags.append(f"Moderate non-organic follower indicator ({round(fake_pct, 2)}%)")
+        limitations.append(f"Moderate non-organic follower estimate ({round(fake_pct, 2)}%)")
     elif 0.0 <= fake_pct <= 4.0 and likes is not None and comments is not None:
         base_score += 5.0
-        strengths.append(f"High audience authenticity (only {fake_pct}% estimated non-organic followers)")
+        strengths.append(f"High audience authenticity (only {round(fake_pct, 2)}% estimated non-organic followers)")
 
-    # 3. Comment-to-like conversation ratio
+    # 3. Comment-to-like conversation ratio (neutral manual-review thresholds; avoid double penalty on low-sample feeds)
     if likes and comments and likes > 0:
         comment_ratio = comments / likes
         if 0.015 <= comment_ratio <= 0.12:
             base_score += 5.0
             strengths.append("Balanced comment-to-like ratio confirms active community conversation")
-        elif comment_ratio < 0.005:
+        elif comment_ratio < 0.0005:
             base_score -= 4.0
-            anomaly_flags.append("Disproportionately low comment volume relative to likes")
-            limitations.append("High like-to-comment discrepancy")
+            anomaly_flags.append("Very low comment volume relative to likes (< 0.0005); metrics warranting manual review")
+            limitations.append("Very low comment-to-like ratio")
 
-    # Prevent missing engagement metrics from achieving near-perfect scores
-    max_cap = 100.0 if missing_metrics == 0 else (82.0 if missing_metrics == 1 else 65.0)
+    # Prevent profiles with missing core metrics or missing optional audit telemetry from reaching 100
+    if missing_core_metrics >= 2:
+        max_cap = 65.0
+    elif missing_core_metrics == 1:
+        max_cap = 82.0
+    elif missing_optional_metrics > 0:
+        max_cap = 88.0
+    else:
+        max_cap = 100.0
     final_score = round(max(10.0, min(max_cap, base_score)), 2)
 
     if final_score >= 80.0:

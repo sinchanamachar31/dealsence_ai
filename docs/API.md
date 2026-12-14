@@ -6,6 +6,11 @@ are available at `/docs`.
 All examples use JSON unless the request has no body. IDs and generated values
 in example responses are illustrative.
 
+The legacy `/api/enterprise`, `/api/match`, and `/api/creator` routes are
+unauthenticated demo workflows in isolated SQLite development mode only.
+Protected PostgreSQL and audience runtimes return explicit unavailable
+responses for these legacy operations. Do not expose demo SQLite mode publicly.
+
 ## Health
 
 ### `GET /`
@@ -34,7 +39,6 @@ Response:
     "id": 1,
     "handle": "@example.creator",
     "display_name": "Example Creator",
-    "login_email": "creator@example.com",
     "niche": "Healthy Food & Nutrition",
     "platform": "social",
     "bio": "Creator bio",
@@ -49,41 +53,13 @@ Response:
 
 ### `POST /api/sim/auth/login`
 
-Request:
-
-```json
-{"username": "demo.viewer", "password": "demo123"}
-```
-
-Response:
-
-```json
-{
-  "access_token": "generated-demo-token",
-  "username": "demo.viewer",
-  "display_name": "Demo Viewer",
-  "role": "demo_user"
-}
-```
+This legacy simulation login is retired and returns HTTP 410. Persistent
+account login is available only when an isolated audience runtime is explicitly
+configured; see the account endpoints in OpenAPI.
 
 ### `POST /api/sim/auth/register`
 
-Request:
-
-```json
-{"username": "demo.viewer", "password": "demo123", "email": "viewer@example.com"}
-```
-
-Response: same shape as `POST /api/sim/auth/login`.
-
-```json
-{
-  "access_token": "generated-demo-token",
-  "username": "demo.viewer",
-  "display_name": "Demo Viewer",
-  "role": "demo_user"
-}
-```
+This legacy simulation registration is retired and returns HTTP 410.
 
 ### `GET /api/sim/creators/{handle}`
 
@@ -96,7 +72,6 @@ Response:
   "id": 1,
   "handle": "@example.creator",
   "display_name": "Example Creator",
-  "login_email": "creator@example.com",
   "niche": "Healthy Food & Nutrition",
   "platform": "social",
   "bio": "Creator bio",

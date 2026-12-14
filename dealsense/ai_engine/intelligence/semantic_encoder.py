@@ -14,19 +14,23 @@ Features:
 import hashlib
 import logging
 import os
+import tempfile
 import threading
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..path_utils import DEALSENSE_ROOT, resolve_dealsense_path
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-_ARTIFACTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "artifacts")
-LOCAL_MODEL_DIR = os.path.join(_ARTIFACTS, "models", "all-MiniLM-L6-v2")
-DEFAULT_EMBEDDING_CACHE_PATH = os.path.join(
-    _ARTIFACTS, "influencer_embeddings_minilm.npz"
+LOCAL_MODEL_DIR = str((DEALSENSE_ROOT / "ai_engine" / "artifacts" / "models" / "all-MiniLM-L6-v2").resolve())
+DEFAULT_EMBEDDING_CACHE_PATH = resolve_dealsense_path(
+    default_relative=str(DEALSENSE_ROOT / "ai_engine" / "artifacts" / "influencer_embeddings_minilm.npz"),
+    env_var="DEALSENSE_EMBEDDING_CACHE_PATH",
 )
 DEFAULT_SEMANTIC_WEIGHTS = {
     "sentence_weight": 0.60,
@@ -36,6 +40,28 @@ DEFAULT_SEMANTIC_WEIGHTS = {
 _MODEL_CACHE: Dict[str, Any] = {}
 _MODEL_STATUS_CACHE: Dict[str, str] = {}
 _MODEL_LOCK = threading.Lock()
+_CACHE_FORMAT = "minilm-corpus-v2"
+# The bundled legacy matrix lacks provenance fields. Accept only the verified
+# bundled matrix and the exact model artifacts it was built to accompany.
+_BUNDLED_MODEL_DIGEST = "80d371f07d34108613bf70b90dcd960dc440db12b7a93558359f73a7e3c1bd3e"
+_BUNDLED_LEGACY_MATRIX_DIGEST = "4d34df756f0fb8138e10accfe57ced8eb5ce1368be11bdaa5b04714316b0b1ab"
+
+
+def _model_identity(source: str, model: Any) -> Optional[str]:
+    root = Path(source)
+    if root.is_dir():
+        digest = hashlib.sha256()
+        formats = {".json", ".safetensors", ".bin", ".onnx", ".model", ".txt"}
+        for artifact in sorted(root.rglob("*")):
+            if artifact.is_file() and artifact.suffix.lower() in formats:
+                with artifact.open("rb") as stream:
+                    file_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                relative = artifact.relative_to(root).as_posix()
+                digest.update(f"{relative}\0{file_digest}\n".encode("utf-8"))
+        return f"local:{digest.hexdigest()}"
+    transformer = getattr(model[0], "auto_model", None)
+    revision = getattr(getattr(transformer, "config", None), "_commit_hash", None)
+    return f"hub:{source}:{revision}" if revision else None
 
 
 def build_influencer_semantic_text(influencer: Dict[str, Any]) -> str:
@@ -131,9 +157,17 @@ def build_product_semantic_text(product_profile: Dict[str, Any]) -> str:
 def _resolve_model_source(model_name_or_path: Optional[str]) -> Tuple[str, bool]:
     """Returns `(source_identifier, is_local_dir)` preferring existing local artifact dirs."""
     if model_name_or_path:
-        if os.path.isdir(model_name_or_path):
-            return os.path.abspath(model_name_or_path), True
+        resolved = resolve_dealsense_path(model_name_or_path)
+        if os.path.isdir(resolved):
+            return os.path.abspath(resolved), True
         return model_name_or_path, False
+
+    env_model = os.getenv("DEALSENSE_SEMANTIC_MODEL_PATH", "").strip()
+    if env_model:
+        resolved_env = resolve_dealsense_path(env_model)
+        if os.path.isdir(resolved_env):
+            return os.path.abspath(resolved_env), True
+        return env_model, False
 
     if os.path.isdir(LOCAL_MODEL_DIR):
         return os.path.abspath(LOCAL_MODEL_DIR), True
@@ -171,6 +205,11 @@ def load_local_sentence_transformer(
                 # Never silently hit network at runtime
                 model = SentenceTransformer(source, local_files_only=True)
                 status = "loaded_local_hf_cache"
+            try:
+                model._dealsense_cache_identity = _model_identity(source, model)
+            except OSError:
+                logger.warning("Unable to verify model artifacts; disk embedding reuse is disabled.")
+                model._dealsense_cache_identity = None
             _MODEL_CACHE[cache_key] = model
             _MODEL_STATUS_CACHE[cache_key] = status
             return model, status
@@ -221,7 +260,11 @@ class SemanticMatcher:
         allow_download: bool = False,
     ):
         self.model_name_or_path = model_name_or_path
-        self.embedding_cache_path = embedding_cache_path
+        self.embedding_cache_path = (
+            resolve_dealsense_path(embedding_cache_path)
+            if embedding_cache_path is not None
+            else None
+        )
         self.batch_size = max(1, int(batch_size))
         self.allow_download = allow_download
 
@@ -234,6 +277,9 @@ class SemanticMatcher:
         self.corpus_fingerprint: Optional[str] = None
         self._query_embedding_cache = OrderedDict()
         self._profile_rows = {}
+        self._query_cache_lock = threading.Lock()
+        self._ad_hoc_embedding_cache = OrderedDict()
+        self._ad_hoc_cache_lock = threading.Lock()
 
     def _encode(self, texts: List[str], batch_size: int) -> Optional[np.ndarray]:
         """Keep model failures local so ranking can use its TF-IDF fallback."""
@@ -254,6 +300,18 @@ class SemanticMatcher:
         except Exception as exc:
             logger.warning("Semantic inference failed (%s), using TF-IDF", type(exc).__name__)
             return None
+    def _ensure_model_loaded(self) -> bool:
+        """Loads the local SentenceTransformer singleton if not yet initialized."""
+        if self.model is not None:
+            self.available = True
+            return True
+        if self.status not in {"uninitialized", "empty_corpus"}:
+            return False
+        self.model, self.status = load_local_sentence_transformer(
+            self.model_name_or_path, allow_download=self.allow_download
+        )
+        self.available = self.model is not None
+        return self.available
 
     def fit_corpus(
         self,
@@ -289,12 +347,15 @@ class SemanticMatcher:
 
         texts = [build_influencer_semantic_text(rec) for rec in records]
         resolved_source, _ = _resolve_model_source(self.model_name_or_path)
-        model_id = os.path.basename(os.path.normpath(resolved_source)) or DEFAULT_MODEL_NAME
-        fingerprint = compute_corpus_fingerprint(records, texts, model_id)
+        model_identity = self.model._dealsense_cache_identity
+        fingerprint = compute_corpus_fingerprint(
+            records, texts, f"{_CACHE_FORMAT}:{model_identity}:batch={self.batch_size}:normalized"
+        )
         self.corpus_fingerprint = fingerprint
 
         if (
             not force_recompute
+            and model_identity
             and self.embedding_cache_path
             and os.path.exists(self.embedding_cache_path)
         ):
@@ -303,8 +364,14 @@ class SemanticMatcher:
                     cached_fp = str(cached["fingerprint"].item())
                     embs = cached["embeddings"]
                     mask = cached["valid_mask"]
+                    matches = cached_fp == fingerprint
+                    if not matches and model_identity == f"local:{_BUNDLED_MODEL_DIGEST}" and self.batch_size == 64:
+                        legacy_id = os.path.basename(os.path.normpath(resolved_source)) or DEFAULT_MODEL_NAME
+                        if cached_fp == compute_corpus_fingerprint(records, texts, legacy_id):
+                            with open(self.embedding_cache_path, "rb") as stream:
+                                matches = hashlib.file_digest(stream, "sha256").hexdigest() == _BUNDLED_LEGACY_MATRIX_DIGEST
                     if (
-                        cached_fp == fingerprint
+                        matches
                         and embs.ndim == 2
                         and embs.shape[0] == len(records)
                         and embs.shape[1] == self.model.get_embedding_dimension()
@@ -354,41 +421,50 @@ class SemanticMatcher:
         self.valid_mask = valid_mask
         self.available = True
 
-        if persist_cache and self.embedding_cache_path and len(records) >= 100:
+        if persist_cache and model_identity and self.embedding_cache_path and len(records) >= 100:
             try:
                 os.makedirs(os.path.dirname(self.embedding_cache_path), exist_ok=True)
-                np.savez_compressed(
-                    self.embedding_cache_path,
-                    fingerprint=np.array(fingerprint),
-                    embeddings=full_embs,
-                    valid_mask=valid_mask,
-                )
+                self._persist_corpus(fingerprint, full_embs, valid_mask)
             except Exception as exc:
                 logger.warning("Could not persist embedding cache '%s': %s", self.embedding_cache_path, exc)
 
         return True
 
+    def _persist_corpus(self, fingerprint: str, embeddings: np.ndarray, valid_mask: np.ndarray) -> None:
+        directory = os.path.dirname(self.embedding_cache_path)
+        descriptor, staging_path = tempfile.mkstemp(dir=directory, suffix=".npz")
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                np.savez_compressed(stream, fingerprint=np.array(fingerprint),
+                                    embeddings=embeddings, valid_mask=valid_mask)
+            os.replace(staging_path, self.embedding_cache_path)
+        finally:
+            if os.path.exists(staging_path):
+                os.unlink(staging_path)
+
     def encode_product_query(self, product_profile: Dict[str, Any]) -> Optional[np.ndarray]:
         """Encodes a product profile into a validated L2-normalized embedding vector at request time."""
-        if not self.available or self.model is None:
+        if self.model is None or not self.available:
             return None
 
         query_text = build_product_semantic_text(product_profile)
         if not query_text:
             return None
 
-        cached = self._query_embedding_cache.get(query_text)
-        if cached is not None:
-            self._query_embedding_cache.move_to_end(query_text)
-            return cached
+        with self._query_cache_lock:
+            cached = self._query_embedding_cache.get(query_text)
+            if cached is not None:
+                self._query_embedding_cache.move_to_end(query_text)
+                return cached
 
         vec = self._encode([query_text], 1)
         if vec is None or (self.embeddings is not None and vec.shape[1] != self.embeddings.shape[1]):
             return None
         normalized = vec[0]
-        self._query_embedding_cache[query_text] = normalized
-        if len(self._query_embedding_cache) > 256:
-            self._query_embedding_cache.popitem(last=False)
+        with self._query_cache_lock:
+            self._query_embedding_cache[query_text] = normalized
+            if len(self._query_embedding_cache) > 256:
+                self._query_embedding_cache.popitem(last=False)
         return normalized
 
     def compute_similarities(self, product_profile: Dict[str, Any]) -> Tuple[np.ndarray, bool]:
@@ -406,6 +482,88 @@ class SemanticMatcher:
         normalized = np.clip(raw_cos, 0.0, 1.0).astype(np.float32, copy=False)
         normalized = np.where(self.valid_mask, normalized, np.float32(0.0))
         return normalized, True
+
+    def compute_ad_hoc_similarities(
+        self,
+        product_profile: Dict[str, Any],
+        records: Sequence[Dict[str, Any]],
+    ) -> Tuple[np.ndarray, np.ndarray, bool]:
+        """Scores external/ad-hoc creator records read-only without mutating `self.embeddings`.
+
+        Returns `(similarities, valid_mask, semantic_available)`.
+        """
+        n_recs = len(records)
+        if n_recs == 0:
+            return np.zeros(0, dtype=np.float32), np.zeros(0, dtype=bool), bool(self._ensure_model_loaded())
+
+        if not self._ensure_model_loaded() or self.model is None:
+            return np.zeros(n_recs, dtype=np.float32), np.zeros(n_recs, dtype=bool), False
+
+        query_vec = self.encode_product_query(product_profile)
+        if query_vec is None:
+            return np.zeros(n_recs, dtype=np.float32), np.zeros(n_recs, dtype=bool), False
+
+        texts = [build_influencer_semantic_text(rec) for rec in records]
+        non_empty_indices = [i for i, txt in enumerate(texts) if txt]
+        valid_mask = np.zeros(n_recs, dtype=bool)
+        sims = np.zeros(n_recs, dtype=np.float32)
+
+        if not non_empty_indices:
+            return sims, valid_mask, True
+
+        resolved_source, _ = _resolve_model_source(self.model_name_or_path)
+        unit_vecs: Dict[int, np.ndarray] = {}
+        uncached_indices: List[int] = []
+        cache_keys: Dict[int, Tuple[str, str]] = {}
+
+        with self._ad_hoc_cache_lock:
+            for rec_idx in non_empty_indices:
+                text_hash = hashlib.sha256(texts[rec_idx].encode("utf-8")).hexdigest()
+                cache_key = (resolved_source, text_hash)
+                cache_keys[rec_idx] = cache_key
+                cached_vec = self._ad_hoc_embedding_cache.get(cache_key)
+                if cached_vec is not None:
+                    self._ad_hoc_embedding_cache.move_to_end(cache_key)
+                    unit_vecs[rec_idx] = cached_vec
+                else:
+                    uncached_indices.append(rec_idx)
+
+        if uncached_indices:
+            encoded = self.model.encode(
+                [texts[i] for i in uncached_indices],
+                batch_size=self.batch_size,
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
+            encoded = np.asarray(encoded, dtype=np.float32)
+            if encoded.ndim == 1:
+                encoded = encoded.reshape(1, -1)
+
+            newly_cached: List[Tuple[Tuple[str, str], np.ndarray]] = []
+            for row_pos, rec_idx in enumerate(uncached_indices):
+                vec = encoded[row_pos]
+                norm = float(np.linalg.norm(vec))
+                if norm > 0.0 and np.isfinite(norm):
+                    unit_vec = (vec / norm).astype(np.float32, copy=False)
+                    unit_vecs[rec_idx] = unit_vec
+                    newly_cached.append((cache_keys[rec_idx], unit_vec))
+
+            if newly_cached:
+                with self._ad_hoc_cache_lock:
+                    for key, unit_vec in newly_cached:
+                        self._ad_hoc_embedding_cache[key] = unit_vec
+                        self._ad_hoc_embedding_cache.move_to_end(key)
+                    while len(self._ad_hoc_embedding_cache) > 2048:
+                        self._ad_hoc_embedding_cache.popitem(last=False)
+
+        for rec_idx, unit_vec in unit_vecs.items():
+            cos_val = float(np.dot(unit_vec, query_vec))
+            if np.isfinite(cos_val):
+                sims[rec_idx] = np.float32(max(0.0, min(1.0, cos_val)))
+                valid_mask[rec_idx] = True
+
+        return sims, valid_mask, True
 
 
 def hybrid_similarity(semantic, lexical, weights=None):

@@ -15,7 +15,7 @@ class Settings:
 
     sim_database_url: str = os.getenv(
         "SIM_DATABASE_URL",
-        "sqlite:///./dealsense_sim.db",
+        "sqlite:///./.local/dealsense-data/dealsense_sim.dev.db",
     )
 
     cors_origins: list[str] = [
@@ -39,6 +39,10 @@ class Settings:
     )
 
     static_dir: Path = BACKEND_ROOT / "static"
+
+    preload_ai_engine: bool = (
+        os.getenv("DEALSENSE_PRELOAD_AI", "false").strip().lower() in {"1", "true", "yes", "on"}
+    )
 
 
 settings = Settings()

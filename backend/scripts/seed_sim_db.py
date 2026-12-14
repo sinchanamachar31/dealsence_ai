@@ -1,7 +1,9 @@
 import random
 
-from backend.database.sim_db import SessionLocal
-from backend.models.sim_models import SimActivityLog, SimComment, SimContent, SimCreator
+from backend.database.creator_identity import approved_identities
+from backend.database.creator_roster import roster_by_seed_handle
+from backend.database.sim_db import SessionLocal, init_sim_db
+from backend.models.sim_models import SimActivityLog, SimComment, SimContent, SimCreator, SimUsername
 from backend.scripts.demo_data import DEMO_CREATORS
 
 
@@ -28,6 +30,14 @@ BACKGROUND_NICHES = {
     ),
 }
 
+BACKGROUND_COLLAB_BRANDS = {
+    "Healthy Food & Nutrition": ["Yoga Bar", "Whole Truth Foods", "Slurrp Farm", "Farmley"],
+    "Clean Skincare & Beauty": ["Minimalist", "Simple Skincare", "Plum", "Dot & Key"],
+    "Home Fitness & Strength": ["Boldfit", "Decathlon India", "MuscleBlaze", "Cult.fit"],
+    "Tech & Student Productivity": ["Keychron", "BenQ", "Logitech", "Notion"],
+    "Sustainable Home & Decor": ["Ellementry", "Bare Necessities", "Fabindia", "Nicobar"],
+}
+
 FIRST_NAMES = [
     "Aarav", "Aditi", "Aisha", "Arjun", "Dev", "Diya", "Ira", "Ishaan",
     "Kabir", "Kavya", "Kiran", "Maya", "Neel", "Nisha", "Priya", "Rhea",
@@ -48,21 +58,34 @@ def seed_database():
             print("Database already seeded")
             return
 
+        roster = roster_by_seed_handle()
+        approved = approved_identities()
         for creator_data in DEMO_CREATORS:
+            identity = roster[creator_data["handle"]]
+            public = approved[identity.creator_id]
             creator = SimCreator(
-                handle=creator_data["handle"],
-                display_name=creator_data["display_name"],
+                id=identity.creator_id,
+                handle=public.handle,
+                display_name=public.display_name,
                 login_email=creator_data["login_email"],
                 niche=creator_data["niche"],
                 platform=creator_data["platform"],
-                bio=creator_data["bio"],
+                bio=public.bio,
                 avatar_url=creator_data["avatar_url"],
                 follower_count=creator_data["follower_count"],
                 engagement_rate=creator_data["engagement_rate"],
                 is_demo_creator=True,
+                is_active=True,
+                spotlight_order=identity.spotlight_order,
+                audience_age=creator_data.get("audience_age"),
+                audience_gender_distribution=creator_data.get("audience_gender_distribution"),
+                audience_location=creator_data.get("audience_location"),
+                previous_brand_collaborations=creator_data.get("previous_brand_collaborations"),
             )
             db.add(creator)
             db.flush()
+            db.add_all(SimUsername(username_key=key, creator_id=cid, canonical=canonical, provenance=source)
+                       for key, cid, canonical, source in public.claims(identity))
 
             for item in creator_data["contents"]:
                 comments = item["comments"]
@@ -101,9 +124,11 @@ def seed_database():
             for niche in BACKGROUND_NICHES
         }
         rng = random.Random(2026)
+        meta_rng = random.Random(2026)
         creator_number = 0
 
-        for niche, (handle_prefix, bio_topic) in BACKGROUND_NICHES.items():
+        for niche, (handle_prefix, _) in BACKGROUND_NICHES.items():
+            brand_pool = BACKGROUND_COLLAB_BRANDS.get(niche, [])
             for niche_creator_number in range(1, 20):
                 creator_number += 1
                 name_index = creator_number - 1
@@ -111,21 +136,56 @@ def seed_database():
                     f"{FIRST_NAMES[name_index % len(FIRST_NAMES)]} "
                     f"{LAST_NAMES[(name_index // len(FIRST_NAMES)) % len(LAST_NAMES)]}"
                 )
-                handle = f"@community.{handle_prefix}{niche_creator_number:02d}"
+                identity = roster[f"@community.{handle_prefix}{niche_creator_number:02d}"]
+                if (identity.full_name, identity.niche) != (display_name, niche):
+                    raise ValueError("Background seed no longer matches the reviewed identities")
+                age_18_24 = meta_rng.randint(24, 46)
+                age_25_34 = meta_rng.randint(32, 48)
+                age_35_44 = max(6, 100 - age_18_24 - age_25_34 - 4)
+                age_45_plus = max(2, 100 - age_18_24 - age_25_34 - age_35_44)
+                female_pct = meta_rng.randint(25, 80)
+                male_pct = max(15, 97 - female_pct)
+                other_pct = max(1, 100 - female_pct - male_pct)
+                india_pct = meta_rng.randint(72, 90)
+                uae_pct = meta_rng.randint(4, 12)
+                uk_pct = max(2, 100 - india_pct - uae_pct)
+                collabs = meta_rng.sample(brand_pool, k=min(2, len(brand_pool))) if meta_rng.random() > 0.25 else []
+                public = approved[identity.creator_id]
                 creator = SimCreator(
-                    handle=handle,
-                    display_name=display_name,
+                    id=identity.creator_id,
+                    handle=public.handle,
+                    previous_handle=identity.previous_handle,
+                    display_name=public.display_name,
                     login_email=f"community.{handle_prefix}{niche_creator_number:02d}@example.com",
                     niche=niche,
-                    platform="social",
-                    bio=f"Sharing {bio_topic} for everyday inspiration.",
+                    platform="instagram",
+                    bio=public.bio,
                     avatar_url=None,
                     follower_count=rng.randint(1200, 48000),
                     engagement_rate=round(rng.uniform(0.025, 0.085), 4),
                     is_demo_creator=False,
+                    audience_age={
+                        "18-24": age_18_24,
+                        "25-34": age_25_34,
+                        "35-44": age_35_44,
+                        "45+": age_45_plus,
+                    },
+                    audience_gender_distribution={
+                        "female": female_pct,
+                        "male": male_pct,
+                        "other": other_pct,
+                    },
+                    audience_location={
+                        "India": india_pct,
+                        "UAE": uae_pct,
+                        "UK": uk_pct,
+                    },
+                    previous_brand_collaborations=collabs,
                 )
                 db.add(creator)
                 db.flush()
+                db.add_all(SimUsername(username_key=key, creator_id=cid, canonical=canonical, provenance=source)
+                           for key, cid, canonical, source in public.claims(identity))
 
                 pool = content_pools[niche]
                 for content_number, source_item in enumerate(
@@ -195,4 +255,5 @@ def seed_database():
 
 
 if __name__ == "__main__":
+    init_sim_db()
     seed_database()

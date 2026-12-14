@@ -68,6 +68,7 @@ def _record_sort_key(record: Dict[str, Any]) -> Tuple[Any, ...]:
 def _compute_ratios(record: Dict[str, Any]) -> Dict[str, Optional[float]]:
     followers = _safe_non_negative_float(record.get("followers")) or 0.0
     er = _safe_non_negative_float(record.get("engagement_rate"))
+    reported_er = _safe_non_negative_float(record.get("reported_engagement_rate"))
     likes = _safe_non_negative_float(record.get("average_likes"))
     comments = _safe_non_negative_float(record.get("average_comments"))
     views = _safe_non_negative_float(record.get("average_views"))
@@ -79,25 +80,29 @@ def _compute_ratios(record: Dict[str, Any]) -> Dict[str, Optional[float]]:
     comments_per_follower = _safe_ratio(comments, followers)
     calc_er = None
     if likes_per_follower is not None and comments_per_follower is not None:
-        calc_er = _safe_non_negative_float(
-            (likes_per_follower + comments_per_follower) * 100.0
-        )
-    eff_er = er if er is not None else calc_er
+        raw_calc = _safe_non_negative_float((likes_per_follower + comments_per_follower) * 100.0)
+        if raw_calc is not None:
+            calc_er = round(raw_calc, 2) if raw_calc <= _MAX_FEATURE_VALUE else raw_calc
+
+    compare_er = reported_er if reported_er is not None else er
+    eff_er = calc_er if calc_er is not None else compare_er
 
     er_ratio = _safe_ratio(eff_er, benchmark)
     comment_to_like = _safe_ratio(comments, likes)
     view_to_follower = _safe_ratio(views, followers)
     view_to_like = _safe_ratio(views, likes)
-    er_rel_diff = (
-        _safe_ratio(abs(eff_er - calc_er), max(eff_er, 0.01))
-        if (eff_er is not None and calc_er is not None and eff_er > 0.0)
-        else None
-    )
+    if compare_er is not None and calc_er is not None and compare_er > 0.0:
+        er_rel_diff = _safe_ratio(abs(compare_er - calc_er), max(compare_er, 0.01))
+    elif calc_er is not None:
+        er_rel_diff = 0.0
+    else:
+        er_rel_diff = None
 
     return {
         "followers": followers,
         "tier": tier,
         "er": eff_er,
+        "reported_er": compare_er,
         "calc_er": calc_er,
         "er_ratio": er_ratio,
         "comment_to_like": comment_to_like,
@@ -254,39 +259,62 @@ class InfluencerAnomalyDetector:
         suspicious_patterns: List[str] = []
         risk_score = 0.0
 
-        # 1. Suspected bot / non-organic audience rules
+        # 1. Non-organic audience estimate rules
         raw_fake = _safe_non_negative_float(influencer.get("fake_followers_pct"))
         if raw_fake is not None:
+            fake_disp = round(raw_fake, 2) if raw_fake <= _MAX_FEATURE_VALUE else raw_fake
             if raw_fake > 25.0:
                 risk_score += 45.0
                 suspicious_patterns.append(
-                    f"Elevated suspected non-organic follower percentage ({raw_fake}%); verify audience quality"
+                    f"Elevated non-organic follower estimate ({fake_disp}%); metrics warranting manual review"
                 )
             elif raw_fake > 12.0:
-                risk_score += 22.0
+                risk_score += 20.0
                 suspicious_patterns.append(
-                    f"Moderate non-organic follower indicator ({raw_fake}%)"
+                    f"Moderate non-organic follower indicator ({fake_disp}%); metrics warranting manual review"
                 )
 
-        # 2. ER consistency check
-        if ratios["er_rel_diff"] is not None and ratios["er_rel_diff"] > 0.15:
-            risk_score += 18.0
+        # 2. Reported vs calculated ER divergence (calibrated without stacking)
+        er_penalty = 0.0
+        rel_diff = ratios["er_rel_diff"]
+        if rel_diff is not None and rel_diff > 0.15:
+            rep_disp = ratios["reported_er"] if ratios["reported_er"] is not None else ratios["er"]
+            calc_disp = ratios["calc_er"]
+            rep_str = f"{round(rep_disp, 2):.2f}" if (rep_disp is not None and rep_disp <= _MAX_FEATURE_VALUE) else str(rep_disp)
+            calc_str = f"{round(calc_disp, 2):.2f}" if (calc_disp is not None and calc_disp <= _MAX_FEATURE_VALUE) else str(calc_disp)
+            if rel_diff > 0.45:
+                er_penalty = 15.0
+            elif rel_diff > 0.30:
+                er_penalty = 10.0
+            else:
+                er_penalty = 6.0
+            risk_score += er_penalty
             suspicious_patterns.append(
-                f"Reported ER ({ratios['er']}%) differs from calculated likes+comments ER ({ratios['calc_er']}%)"
+                f"Reported ER ({rep_str}%) differs from calculated ER ({calc_str}%); metrics warranting manual review"
             )
 
-        # 3. Ratio bounds & peer robust z-scores
+        # 3. Comment-to-like ratio bounds (neutral manual-review thresholds)
         c2l = ratios["comment_to_like"]
+        c2l_penalty = 0.0
         if c2l is not None:
-            if c2l < 0.005:
-                risk_score += 18.0
+            c2l_str = f"{round(c2l, 4):.4f}" if c2l <= _MAX_FEATURE_VALUE else str(c2l)
+            if c2l < 0.0005:
+                c2l_penalty = 14.0
+                risk_score += c2l_penalty
                 suspicious_patterns.append(
-                    "Unusually low comment-to-like ratio (< 0.005); check for passive or automated likes"
+                    f"Very low comment-to-like ratio ({c2l_str} < 0.0005); metrics warranting manual review"
+                )
+            elif c2l < 0.002:
+                c2l_penalty = 6.0
+                risk_score += c2l_penalty
+                suspicious_patterns.append(
+                    f"Low comment-to-like ratio ({c2l_str}); metrics warranting manual review"
                 )
             elif c2l > 0.25:
-                risk_score += 12.0
+                c2l_penalty = 12.0
+                risk_score += c2l_penalty
                 suspicious_patterns.append(
-                    "Unusually high comment-to-like ratio (> 0.25); check for coordinated comment activity"
+                    f"Elevated comment-to-like ratio ({c2l_str} > 0.25); metrics warranting manual review"
                 )
 
         z_er = _robust_z(ratios["er"], t_stats.get("er", {"median": 0.0, "mad": 0.0})) if t_stats else None
@@ -302,36 +330,42 @@ class InfluencerAnomalyDetector:
             else None
         )
 
+        # Skip z-axis penalties already scored via explicit deterministic rules to avoid double-stacking.
         outlier_axes = []
-        for axis_name, z_val in (
-            ("engagement rate", z_er),
-            ("comment-to-like ratio", z_c2l),
-            ("view-to-follower ratio", z_v2f),
-            ("view-to-like ratio", z_v2l),
+        for axis_name, z_val, already_penalized in (
+            ("engagement rate", z_er, er_penalty > 0.0),
+            ("comment-to-like ratio", z_c2l, c2l_penalty > 0.0),
+            ("view-to-follower ratio", z_v2f, False),
+            ("view-to-like ratio", z_v2l, False),
         ):
-            if z_val is not None and abs(z_val) > 3.0:
+            if not already_penalized and z_val is not None and abs(z_val) > 3.0:
                 outlier_axes.append(f"{axis_name} (z={z_val:+.1f})")
 
+        z_penalty = 0.0
         if outlier_axes:
-            risk_score += min(25.0, 12.0 * len(outlier_axes))
+            z_penalty = min(22.0, 11.0 * len(outlier_axes))
             suspicious_patterns.append(
                 f"Statistical outlier vs. {tier} peers on: {', '.join(outlier_axes)}"
             )
 
-        # 4. Unsupervised IsolationForest multivariate check (only when valid behavioral evidence exists)
+        # 4. Unsupervised IsolationForest multivariate check (non-stacking with z-score penalty)
         has_behavioral_evidence = ratios["followers"] > 0.0 and any(
             ratios[k] is not None for k in ("er_ratio", "comment_to_like", "view_to_follower")
         )
         iso_outlier = False
         iso_score: Optional[float] = None
+        iso_penalty = 0.0
         if iso_decision is not None and has_behavioral_evidence:
             iso_score = round(iso_decision, 4)
             if iso_decision < 0.0:
                 iso_outlier = True
-                risk_score += min(22.0, abs(iso_decision) * 140.0 + 8.0)
+                iso_penalty = min(20.0, abs(iso_decision) * 120.0 + 6.0)
                 suspicious_patterns.append(
-                    "Multivariate behavioral pattern deviates from typical peer distribution (IsolationForest)"
+                    "Multivariate behavioral pattern deviates from peer distribution (IsolationForest)"
                 )
+
+        if z_penalty > 0.0 or iso_penalty > 0.0:
+            risk_score += min(25.0, max(z_penalty, iso_penalty) + 0.25 * min(z_penalty, iso_penalty))
 
         bounded_risk = round(min(100.0, max(0.0, risk_score)), 1)
         if bounded_risk >= 55.0:

@@ -12,7 +12,10 @@ import math
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from ai_engine.prediction.campaign_predictor import CampaignPerformancePredictor
-from ai_engine.recommendation.matching_engine import SmartMatchingEngine
+from ai_engine.recommendation.matching_engine import (
+    SmartMatchingEngine,
+    _VALID_CANDIDATE_SOURCES,
+)
 
 VALID_OBJECTIVES = (
     "maximum_reach",
@@ -52,34 +55,36 @@ _VALID_CREATOR_TIERS = frozenset({"nano", "micro", "macro", "mega"})
 
 _OBJECTIVE_ENGINE_WEIGHTS = {
     "maximum_reach": {
-        "niche_weight": 0.25,
-        "audience_weight": 0.20,
-        "engagement_weight": 0.20,
-        "budget_weight": 0.20,
-        "location_weight": 0.15,
+        "niche_weight": 0.30,
+        "audience_weight": 0.22,
+        "engagement_weight": 0.18,
+        "budget_weight": 0.18,
+        "location_weight": 0.12,
     },
     "maximum_engagement": {
-        "niche_weight": 0.25,
-        "audience_weight": 0.20,
-        "engagement_weight": 0.30,
-        "budget_weight": 0.15,
-        "location_weight": 0.10,
+        "niche_weight": 0.30,
+        "audience_weight": 0.22,
+        "engagement_weight": 0.26,
+        "budget_weight": 0.13,
+        "location_weight": 0.09,
     },
     "best_audience_match": {
-        "niche_weight": 0.25,
+        "niche_weight": 0.30,
         "audience_weight": 0.35,
-        "engagement_weight": 0.15,
+        "engagement_weight": 0.14,
         "budget_weight": 0.10,
-        "location_weight": 0.15,
+        "location_weight": 0.11,
     },
     "balanced_campaign": {
-        "niche_weight": 0.30,
-        "audience_weight": 0.25,
-        "engagement_weight": 0.20,
-        "budget_weight": 0.15,
-        "location_weight": 0.10,
+        "niche_weight": 0.38,
+        "audience_weight": 0.27,
+        "engagement_weight": 0.17,
+        "budget_weight": 0.11,
+        "location_weight": 0.07,
     },
 }
+
+_RELEVANT_NICHE_FLOOR = 40.0
 
 
 def normalize_campaign_objective(objective: Optional[str]) -> str:
@@ -136,18 +141,63 @@ class CampaignOptimizer:
         min_confidence: Optional[float],
         exclude_high_risk: bool,
         candidate_pool_ids: Optional[Set[str]],
-    ) -> Tuple[Set[str], Dict[str, Dict[str, Any]]]:
+        candidate_source: str = "synthetic_dataset",
+        external_candidates: Optional[Sequence[Dict[str, Any]]] = None,
+    ) -> Tuple[Set[str], Dict[str, Dict[str, Any]], Dict[str, float]]:
         """Collects affordable, deduplicated, tier/trust-eligible creator IDs without mutating dataset."""
+        source_norm = str(candidate_source or "synthetic_dataset").strip().lower()
+        if source_norm not in _VALID_CANDIDATE_SOURCES:
+            raise ValueError(
+                "'candidate_source' must be one of: synthetic_dataset, instagram_backend, combined."
+            )
+
         self.matching_engine._ensure_cache()
+        if source_norm == "synthetic_dataset":
+            pool_entries = list(self.matching_engine._cached_records)
+        else:
+            start_offset = (
+                len(self.matching_engine.influencers)
+                if source_norm == "combined"
+                else 0
+            )
+            _, ext_entries = self.matching_engine._prepare_external_entries(
+                external_candidates=external_candidates,
+                start_offset=start_offset,
+            )
+            if source_norm == "instagram_backend":
+                pool_entries = ext_entries
+            else:
+                ext_handles = {entry[2].lower() for entry in ext_entries if entry[2]}
+                ext_ids = {
+                    str(entry[1].get("influencer_id") or "").strip().lower()
+                    for entry in ext_entries
+                    if entry[1].get("influencer_id")
+                }
+                base_filtered = [
+                    entry
+                    for entry in self.matching_engine._cached_records
+                    if entry[2].lower() not in ext_handles
+                    and (
+                        not str(entry[1].get("influencer_id") or "").strip()
+                        or str(entry[1].get("influencer_id") or "").strip().lower() not in ext_ids
+                    )
+                ]
+                pool_entries = base_filtered + ext_entries
+
         eligible_ids: Set[str] = set()
         raw_by_id: Dict[str, Dict[str, Any]] = {}
+        cost_by_id: Dict[str, float] = {}
 
-        for entry in self.matching_engine._cached_records:
+        for entry in pool_entries:
             inf = entry[1]
             inf_id = str(inf.get("influencer_id") or "")
             if not inf_id:
                 continue
-            if candidate_pool_ids is not None and inf_id not in candidate_pool_ids:
+            ext_cid = inf.get("external_creator_id")
+            if candidate_pool_ids is not None and (
+                inf_id not in candidate_pool_ids
+                and (ext_cid is None or str(ext_cid) not in candidate_pool_ids)
+            ):
                 continue
 
             tier = str(entry[3] or "").strip().lower()
@@ -172,8 +222,9 @@ class CampaignOptimizer:
 
             eligible_ids.add(inf_id)
             raw_by_id[inf_id] = inf
+            cost_by_id[inf_id] = cost
 
-        return eligible_ids, raw_by_id
+        return eligible_ids, raw_by_id, cost_by_id
 
     def _score_candidates(
         self,
@@ -267,10 +318,14 @@ class CampaignOptimizer:
                 risk_penalty = max(risk_penalty, 3.0)
 
             base_util = self._objective_score(rec, reach_norm, inter_norm, objective)
+            niche_sc = float(rec.get("niche_score") or 0.0)
+            # Strong utility penalty when a candidate is outside the target product category.
+            relevance_penalty = 18.0 if niche_sc < 25.0 else (8.0 if niche_sc < _RELEVANT_NICHE_FLOOR else 0.0)
             item["reach_norm"] = round(reach_norm, 2)
             item["inter_norm"] = round(inter_norm, 2)
+            item["relevance_penalty"] = relevance_penalty
             item["risk_penalty"] = round(risk_penalty, 2)
-            item["base_utility"] = round(max(1.0, base_util - risk_penalty), 3)
+            item["base_utility"] = round(max(1.0, base_util - risk_penalty - relevance_penalty), 3)
 
         return enriched
 
@@ -312,7 +367,9 @@ class CampaignOptimizer:
                 item["rec"], item["reach_norm"], item["inter_norm"], objective
             )
             copied = dict(item)
-            copied["base_utility"] = round(max(1.0, base_util - item["risk_penalty"]), 3)
+            copied["base_utility"] = round(
+                max(1.0, base_util - item["risk_penalty"] - item.get("relevance_penalty", 0.0)), 3
+            )
             res.append(copied)
         return res
 
@@ -361,8 +418,8 @@ class CampaignOptimizer:
             tier = str(item["rec"].get("follower_tier") or "unknown").lower()
             prev = tier_counts.get(tier, 0)
             if tier_diversity:
-                div_factor = 1.0 if prev == 0 else (0.94 ** prev)
-                div_bonus = (12.0 * diversity_weight) if prev == 0 else 0.0
+                div_factor = 1.0 if prev == 0 else (0.90 ** prev)
+                div_bonus = (18.0 * diversity_weight) if prev == 0 else 0.0
             else:
                 div_factor = 1.0
                 div_bonus = 0.0
@@ -422,8 +479,8 @@ class CampaignOptimizer:
                 tier = str(cand["rec"].get("follower_tier") or "unknown").lower()
                 prev = tier_counts.get(tier, 0)
                 if tier_diversity:
-                    div_factor = 1.0 if prev == 0 else (0.94 ** prev)
-                    div_bonus = (12.0 * diversity_weight) if prev == 0 else 0.0
+                    div_factor = 1.0 if prev == 0 else (0.90 ** prev)
+                    div_bonus = (18.0 * diversity_weight) if prev == 0 else 0.0
                 else:
                     div_factor = 1.0
                     div_bonus = 0.0
@@ -569,6 +626,8 @@ class CampaignOptimizer:
             allocations.append(
                 {
                     "influencer_id": rec["influencer_id"],
+                    "external_creator_id": rec.get("external_creator_id"),
+                    "candidate_source": rec.get("candidate_source", "synthetic_dataset"),
                     "instagram_handle": rec["instagram_handle"],
                     "name": rec.get("name"),
                     "profile_link": rec.get("profile_link"),
@@ -645,6 +704,8 @@ class CampaignOptimizer:
         semantic_weights: Optional[Dict[str, float]] = None,
         include_alternatives: bool = True,
         candidate_pool_ids: Optional[Sequence[str]] = None,
+        external_candidates: Optional[Sequence[Dict[str, Any]]] = None,
+        candidate_source: str = "synthetic_dataset",
     ) -> Dict[str, Any]:
         """Selects an optimal, budget-constrained multi-influencer campaign and alternatives."""
         raw_budget = (
@@ -684,24 +745,28 @@ class CampaignOptimizer:
         norm_objective = normalize_campaign_objective(campaign_objective)
         allowed_tiers = normalize_preferred_tiers(preferred_tiers)
         pool_filter = set(candidate_pool_ids) if candidate_pool_ids is not None else None
+        source_norm = str(candidate_source or "synthetic_dataset").strip().lower()
 
         enriched_prod = dict(product_profile)
         enriched_prod["marketing_budget"] = total_budget
         enriched_prod["budget"] = total_budget
         enriched_prod["tier_guidance_enabled"] = False  # Optimizer manages multi-tier mix directly
 
-        eligible_ids, raw_by_id = self._prefilter_eligible_ids(
+        eligible_ids, raw_by_id, cost_by_id = self._prefilter_eligible_ids(
             total_budget=total_budget,
             allowed_tiers=allowed_tiers,
             min_confidence=min_confidence,
             exclude_high_risk=exclude_high_risk,
             candidate_pool_ids=pool_filter,
+            candidate_source=source_norm,
+            external_candidates=external_candidates,
         )
 
         warnings: List[str] = []
         if not eligible_ids:
             return {
                 "status": "no_feasible_combination",
+                "candidate_source": source_norm,
                 "product": enriched_prod.get("product_name"),
                 "category": enriched_prod.get("product_category"),
                 "campaign_objective": norm_objective,
@@ -744,6 +809,8 @@ class CampaignOptimizer:
             candidate_ids=eligible_ids,
             matching_mode=matching_mode,
             semantic_weights=semantic_weights,
+            external_candidates=external_candidates,
+            candidate_source=source_norm,
         )
 
         # Fetch affordable tail candidates ONLY if top slice cannot satisfy target_count under total_budget
@@ -756,9 +823,7 @@ class CampaignOptimizer:
             selected_seen = {r["influencer_id"] for r in recs}
             cheapest_extra = sorted(
                 (inf_id for inf_id in eligible_ids if inf_id not in selected_seen),
-                key=lambda cid: float(
-                    raw_by_id[cid].get("estimated_collaboration_price") or float("inf")
-                ),
+                key=lambda cid: cost_by_id.get(cid, float("inf")),
             )[:40]
             if cheapest_extra:
                 extra_recs = self.matching_engine.recommend(
@@ -771,12 +836,25 @@ class CampaignOptimizer:
                     candidate_ids=cheapest_extra,
                     matching_mode=matching_mode,
                     semantic_weights=semantic_weights,
+                    external_candidates=external_candidates,
+                    candidate_source=source_norm,
                 )
                 recs.extend(extra_recs)
 
         candidates = self._score_candidates(recs, raw_by_id, norm_objective)
+        relevant_candidates = [
+            c for c in candidates if float(c["rec"].get("niche_score") or 0.0) >= _RELEVANT_NICHE_FLOOR
+        ]
+        feasible_rel_count = self._max_feasible_count(
+            [c["cost"] for c in relevant_candidates], total_budget, target_count
+        )
+        if feasible_rel_count >= min(eff_min, target_count):
+            selection_pool = relevant_candidates
+        else:
+            selection_pool = candidates
+
         primary_bundle = self._select_bundle(
-            candidates=candidates,
+            candidates=selection_pool,
             total_budget=total_budget,
             target_count=target_count,
             min_count=eff_min,
@@ -805,11 +883,11 @@ class CampaignOptimizer:
             )
 
         alternatives: List[Dict[str, Any]] = []
-        if include_alternatives and len(candidates) > len(primary_bundle) and primary_bundle:
+        if include_alternatives and len(selection_pool) > len(primary_bundle) and primary_bundle:
             # Alternative 1: Anchor-rotated diverse combination excluding top primary creator
             top_anchor_id = primary_bundle[0]["rec"]["influencer_id"]
             alt1_bundle = self._select_bundle(
-                candidates=candidates,
+                candidates=selection_pool,
                 total_budget=total_budget,
                 target_count=target_count,
                 min_count=eff_min,
@@ -837,7 +915,7 @@ class CampaignOptimizer:
                 if norm_objective != "balanced_campaign"
                 else "maximum_engagement"
             )
-            alt_candidates = self._rescore_objective(candidates, alt_obj)
+            alt_candidates = self._rescore_objective(selection_pool, alt_obj)
             alt2_bundle = self._select_bundle(
                 candidates=alt_candidates,
                 total_budget=total_budget,
@@ -873,6 +951,7 @@ class CampaignOptimizer:
 
         return {
             "status": "optimized" if primary_plan["selected_count"] > 0 else "no_feasible_combination",
+            "candidate_source": source_norm,
             "product": enriched_prod.get("product_name"),
             "category": enriched_prod.get("product_category"),
             "campaign_objective": norm_objective,

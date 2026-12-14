@@ -1,0 +1,63 @@
+.ms { --ink:#132e33; --green:#086a5d; --border:#dbe4e2; background:#f3f6f5; color:var(--ink); font:15px/1.55 system-ui,sans-serif; min-height:100vh; color-scheme:light; }
+.ms * { box-sizing:border-box; min-width:0; }
+.ms header,.ms-line,.ms-intro,.ms nav,.ms-tags {display:flex; align-items:center; justify-content:space-between; gap:14px}
+.ms header {background:white; border-bottom:1px solid var(--border); padding:14px max(5%,calc(50% - 570px)); flex-wrap:wrap}
+.ms a {color:var(--green); text-decoration:none}
+.ms a:hover {text-decoration:underline}
+.ms .ms-brand {font-size:20px; font-weight:750; letter-spacing:-.7px; color:var(--ink)}
+.ms-brand span {color:var(--green); font-size:25px; vertical-align:middle}
+.ms nav {font-size:14px; font-weight:600; gap:clamp(12px,3vw,32px)}
+.ms main {width:min(90%,1140px); margin:auto; padding:44px 0 80px}
+.ms-intro {margin-bottom:30px; flex-wrap:wrap}
+.ms h1,.ms h2,.ms h3,.ms h4,.ms p {margin:0; overflow-wrap:anywhere}
+.ms h1 {font-size:clamp(36px,5vw,54px); letter-spacing:-.055em; line-height:1.25}
+.ms h2 {font-size:22px; letter-spacing:-.035em; line-height:1.25}
+.ms h4 {margin-top:14px}
+.ms p {color:#506668; margin:8px 0}
+.ms small {font-weight:750; letter-spacing:.13em; color:var(--green)}
+.ms-health {display:grid; font-size:13px; color:#526867}
+.ms-health b {color:var(--green)}
+.ms-health b::before {content:'●'; margin-right:7px}
+.ms-grid {display:grid; grid-template-columns:minmax(305px, .8fr) minmax(0,1.35fr); gap:26px; align-items:start}
+.ms-panel,.ms-guide {padding:clamp(18px,2.45vw,30px); background:white; border-radius:20px; border:1px solid var(--border); box-shadow:0 5px 18px #1c443808}
+.ms-stack {display:grid; gap:16px}
+.ms-stack>p {margin:0}
+.ms-guide {color:white; background:radial-gradient(circle at 100% 0,#267166,transparent 52%),#113837; border:0}
+.ms-guide small {color:#baf3d1}
+.ms-guide h2 {margin:12px 0; font-size:clamp(23px,3vw,32px)}
+.ms-guide p {color:#dbece9; max-width:54ch}
+.ms-tags {justify-content:flex-start; gap:7px; flex-wrap:wrap; margin-top:16px}
+.ms-tags span,.ms-rank {font-size:13px; font-weight:600; color:#18594d; padding:5px 10px; background:#e9f6ef; border-radius:9px}
+.ms-guide .ms-tags span {background:#ffffff18; color:white}
+.ms label {display:grid; font-size:14px; font-weight:600; gap:5px; margin-top:15px}
+.ms :is(input,textarea,select,button) {font:inherit; font-weight:400; color:inherit; border-radius:10px; padding:10px 11px; background:#fbfcfc; border:1px solid #becfcb; width:100%}
+.ms textarea {resize:vertical}
+.ms .ms-line select {width:auto; max-width:52%; font-size:13px}
+.ms .ms-check {display:flex; gap:10px; align-items:center}
+.ms input[type=checkbox] {width:17px; height:17px; margin:0; accent-color:var(--green)}
+.ms-pair {display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.ms details {margin-top:18px; padding-top:14px; border-top:1px solid var(--border); font-size:14px}
+.ms summary {font-weight:700; color:var(--green); cursor:pointer}
+.ms button {background:var(--green); color:white; border:none; font-weight:650; margin-top:20px; padding:13px; cursor:pointer; transition:background .18s}
+.ms button:hover {background:#0a504b}
+.ms button:disabled {opacity:.6; cursor:wait}
+.ms :focus-visible {outline:3px solid #087dce; outline-offset:2px}
+.ms-bar {display:grid; grid-template-columns: minmax(95px,1fr) 1.4fr 50px; gap:10px; align-items:center; font-size:14px; margin-top:12px; text-transform:capitalize}
+.ms-bar meter {width:100%; height:16px; accent-color:var(--green)}
+.ms-bar meter::-webkit-meter-optimum-value {background:var(--green)}
+.ms-bar b,.ms-line b {text-align:right; font-variant-numeric:tabular-nums}
+.ms-line span {overflow-wrap:anywhere}
+.ms-person {flex:1; overflow-wrap:anywhere; font-size:13px}
+.ms-person h3 {font-size:18px}
+.ms-match strong {font-size:24px; letter-spacing:-1px}
+.ms-match strong small {font-size:12px; letter-spacing:0}
+.ms [role=alert] {padding:16px; color:#8b3027; background:#ffece7; margin-bottom:18px; border-radius:12px}
+@media(max-width:760px){
+ .ms-grid {grid-template-columns:100%}
+ .ms main {padding-top:24px}
+ .ms header {gap:8px}
+ .ms-line {gap:8px; flex-wrap:wrap}
+ .ms-person {flex-basis:42%}
+ .ms input,.ms textarea,.ms select {font-size:16px}
+ .ms nav {flex-wrap:wrap}
+}

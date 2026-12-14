@@ -129,7 +129,10 @@ def create_match_feedback(
         raise HTTPException(status_code=422, detail="Reason must not be blank.")
     if core_db.query(Enterprise.id).filter(Enterprise.id == payload.enterprise_id).first() is None:
         raise HTTPException(status_code=404, detail="Enterprise not found.")
-    if sim_db.query(SimCreator.id).filter(SimCreator.id == payload.sim_creator_id).first() is None:
+    if sim_db.query(SimCreator.id).filter(
+        SimCreator.id == payload.sim_creator_id,
+        SimCreator.is_active.is_(True),
+    ).first() is None:
         raise HTTPException(status_code=404, detail="Creator not found.")
 
     feedback = MatchFeedback(

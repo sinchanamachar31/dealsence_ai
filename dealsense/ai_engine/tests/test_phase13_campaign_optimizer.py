@@ -261,3 +261,75 @@ class TestPhase13CampaignOptimizer(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 self.optimizer.optimize_campaign(product_profile=prod, **bad_kwargs)
+
+    def test_phase3_category_purity_over_cheap_off_niche_packing_and_tier_diversity(self):
+        # Expensive in-niche creator (41.5k) + 3 affordable in-niche creators across micro/nano vs cheap unrelated bait
+        expensive_skincare = {
+            "influencer_id": "opt_exp_skin",
+            "instagram_handle": "@exp_skin",
+            "content_niche": "Clean Skincare & Beauty",
+            "bio": "Ceramide skincare serum reviews.",
+            "content_text": "Clean Skincare Beauty serum barrier moisturizer",
+            "followers": 92000,
+            "follower_tier": "micro",
+            "average_likes": 3500,
+            "average_comments": 80,
+            "average_views": 38000,
+            "engagement_rate": 3.89,
+            "fake_followers_pct": 2.0,
+            "estimated_collaboration_price": 41500.0,
+            "price_is_estimated": True,
+            "audience_age": {"18-24": 0.45, "25-34": 0.40, "35-44": 0.15},
+            "audience_gender_distribution": {"female": 0.85, "male": 0.15},
+            "audience_location": "India",
+            "audience_interests": ["skincare routine"],
+            "evidence_confidence_score": 90.0,
+        }
+        skin_micro_a = dict(expensive_skincare, influencer_id="opt_skin_ma", instagram_handle="@skin_ma", followers=23000, average_likes=1100, average_comments=45, engagement_rate=4.98, estimated_collaboration_price=13500.0)
+        skin_micro_b = dict(expensive_skincare, influencer_id="opt_skin_mb", instagram_handle="@skin_mb", followers=22000, average_likes=1000, average_comments=40, engagement_rate=4.73, estimated_collaboration_price=15000.0)
+        skin_nano = dict(expensive_skincare, influencer_id="opt_skin_nano", instagram_handle="@skin_nano", follower_tier="nano", followers=8500, average_likes=550, average_comments=25, engagement_rate=6.76, estimated_collaboration_price=9500.0)
+        off_niche_home = dict(
+            expensive_skincare,
+            influencer_id="opt_off_home",
+            instagram_handle="@off_home",
+            content_niche="Sustainable Home & Decor",
+            content_text="Sustainable Home Decor linen baskets bamboo organizers",
+            followers=8000,
+            follower_tier="nano",
+            average_likes=400,
+            average_comments=20,
+            engagement_rate=5.25,
+            estimated_collaboration_price=3000.0,
+            audience_interests=["room styling"],
+        )
+
+        local_eng = SmartMatchingEngine(dataset_path="__nonexistent__.json")
+        local_opt = CampaignOptimizer(matching_engine=local_eng)
+        plan = local_opt.optimize_campaign(
+            product_profile=self._sample_product(),
+            marketing_budget=50000.0,
+            campaign_objective="balanced_campaign",
+            preferred_influencer_count=3,
+            tier_diversity=True,
+            candidate_source="instagram_backend",
+            external_candidates=[expensive_skincare, skin_micro_a, skin_micro_b, skin_nano, off_niche_home],
+        )
+        self.assertEqual(plan["status"], "optimized")
+        self.assertEqual(plan["selected_count"], 3)
+        self.assertLessEqual(plan["total_allocated_budget"], 50000.0)
+        self.assertGreaterEqual(len(plan["tier_distribution"]), 2)
+        for alloc in plan["influencer_allocations"]:
+            self.assertEqual(alloc["content_niche"], "Clean Skincare & Beauty")
+            self.assertNotEqual(alloc["instagram_handle"], "@off_home")
+        for alt in plan["alternative_combinations"]:
+            self.assertLessEqual(alt["total_allocated_budget"], 50000.0)
+            for alloc in alt["influencer_allocations"]:
+                self.assertEqual(alloc["content_niche"], "Clean Skincare & Beauty")
+        self.assertEqual(
+            plan["estimated_campaign_metrics"]["actual_roi_and_conversions"],
+            "CANNOT_ACCURATELY_PREDICT",
+        )
+        self.assertEqual(
+            plan["estimated_campaign_metrics"]["prediction_type"],
+            "EXPERIMENTAL_HEURISTIC_ESTIMATE",
+        )

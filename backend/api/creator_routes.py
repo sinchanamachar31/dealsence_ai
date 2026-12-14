@@ -31,7 +31,11 @@ def respond_to_promotion(
     sim_db: Session = Depends(get_sim_db),
     core_db: Session = Depends(get_core_db),
 ):
-    creator = sim_db.query(SimCreator).filter(SimCreator.id == sim_creator_id).first()
+    creator = (
+        sim_db.query(SimCreator)
+        .filter(SimCreator.id == sim_creator_id, SimCreator.is_active.is_(True))
+        .first()
+    )
     if creator is None:
         raise HTTPException(status_code=404, detail="Creator not found")
 

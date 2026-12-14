@@ -98,6 +98,26 @@ class CreatorPromotionResponseTests(unittest.TestCase):
             )
         self.assertEqual(error.exception.status_code, 409)
 
+    def test_inactive_creator_cannot_respond_to_offer(self):
+        creator = self.sim_session.get(SimCreator, self.creator_id)
+        creator.is_active = False
+        self.sim_session.commit()
+
+        with self.assertRaises(HTTPException) as error:
+            respond_to_promotion(
+                self.creator_id,
+                PromotionResponse(response="accept"),
+                self.sim_session,
+                self.core_session,
+            )
+
+        self.assertEqual(error.exception.status_code, 404)
+        listing = self.core_session.query(CreatorPromotionListing).filter_by(
+            sim_creator_id=self.creator_id
+        ).one()
+        self.assertEqual(listing.promotion_status, "assigned")
+        self.assertEqual(self.sim_session.query(SimActivityLog).count(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

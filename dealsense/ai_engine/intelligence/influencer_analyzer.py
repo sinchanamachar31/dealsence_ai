@@ -5,6 +5,7 @@ from ai_engine.intelligence.fraud_detector import (
     ANOMALY_DISCLAIMER,
     detect_influencer_anomalies,
 )
+from ai_engine.preprocessing.influencer_preprocessing import split_missing_fields
 
 
 def estimate_collaboration_rate(influencer: Dict[str, Any]) -> Tuple[float, str]:
@@ -68,21 +69,43 @@ def build_trust_radar(
     eng_health: Optional[Dict[str, Any]] = None,
     anomaly_report: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Constructs Trust Radar evidence completeness & anomaly summary."""
+    """Constructs Trust Radar evidence completeness & anomaly summary with deduplicated signals."""
     confidence_score = float(influencer.get("evidence_confidence_score", 70.0))
     missing_fields = list(influencer.get("missing_fields") or [])
-    existing_flags = list(influencer.get("anomaly_flags") or [])
-    if eng_health and eng_health.get("anomaly_flags"):
-        for flag in eng_health["anomaly_flags"]:
-            if flag not in existing_flags:
-                existing_flags.append(flag)
+    missing_core_fields = (
+        list(influencer["missing_core_fields"])
+        if "missing_core_fields" in influencer
+        else split_missing_fields(missing_fields)[0]
+    )
 
     anomaly_data = anomaly_report if anomaly_report is not None else detect_influencer_anomalies(influencer)
-    for pat in anomaly_data.get("suspicious_patterns") or ():
-        if pat not in existing_flags:
-            existing_flags.append(pat)
+    existing_flags: List[str] = list(influencer.get("anomaly_flags") or [])
 
-    anomaly_risk_score = float(anomaly_data.get("anomaly_risk_score", 0.0))
+    def _flag_topic(flag_text: str) -> str:
+        low = flag_text.lower()
+        if "differs from calculated" in low or "reported er" in low:
+            return "er_divergence"
+        if "comment-to-like" in low or "comment volume" in low:
+            return "comment_ratio"
+        if "non-organic" in low or "bot" in low:
+            return "non_organic"
+        return low
+
+    seen_topics = {_flag_topic(f) for f in existing_flags}
+    for pat in anomaly_data.get("suspicious_patterns") or ():
+        topic = _flag_topic(pat)
+        if pat not in existing_flags and topic not in seen_topics:
+            existing_flags.append(pat)
+            seen_topics.add(topic)
+
+    if eng_health and eng_health.get("anomaly_flags"):
+        for flag in eng_health["anomaly_flags"]:
+            topic = _flag_topic(flag)
+            if flag not in existing_flags and topic not in seen_topics:
+                existing_flags.append(flag)
+                seen_topics.add(topic)
+
+    anomaly_risk_score = round(float(anomaly_data.get("anomaly_risk_score", 0.0)), 1)
     anomaly_status = anomaly_data.get("anomaly_status", "Normal Pattern")
 
     is_verified = bool(influencer.get("verified", False))
@@ -92,12 +115,18 @@ def build_trust_radar(
         or influencer.get("estimated_collaboration_price") is None
     )
 
-    if confidence_score >= 80.0 and len(existing_flags) == 0 and fake_pct < 10.0 and anomaly_risk_score < 25.0:
+    if (
+        confidence_score >= 80.0
+        and not missing_core_fields
+        and fake_pct < 10.0
+        and anomaly_risk_score < 25.0
+        and len(existing_flags) == 0
+    ):
         risk_level = "Low Risk (High Evidence Completeness)"
     elif confidence_score >= 60.0 and fake_pct < 18.0 and anomaly_risk_score < 55.0:
-        risk_level = "Moderate Attention (Some Missing Metrics or Minor Bot Noise)"
+        risk_level = "Moderate Attention (Partial Telemetry or Mild Statistical Variance)"
     else:
-        risk_level = "High Caution (Incomplete Metrics or Suspicious Engagement)"
+        risk_level = "High Caution (Metrics Warranting Manual Review)"
 
     return {
         "evidence_confidence_score": round(confidence_score, 1),

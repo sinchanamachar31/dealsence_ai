@@ -11,7 +11,7 @@ load_dotenv()
 DEALSENSE_DATABASE_URL = (
     os.getenv("DEALSENSE_DATABASE_URL")
     or os.getenv("CORE_DATABASE_URL")
-    or "sqlite:///./dealsense_core.db"
+    or "sqlite:///./.local/dealsense-data/dealsense_core.dev.db"
 )
 
 

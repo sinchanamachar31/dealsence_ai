@@ -4,6 +4,8 @@ import joblib
 from typing import Dict, Any, List, Optional
 import numpy as np
 
+from ai_engine.path_utils import resolve_dealsense_path
+
 
 FEATURE_COLUMNS = [
     "log_followers",
@@ -52,11 +54,19 @@ def extract_influencer_features(record: Dict[str, Any]) -> List[float]:
 class InfluencerPerformanceModel:
     def __init__(
         self,
-        model_path: str = "ai_engine/artifacts/score_predictor.joblib",
-        scaler_path: str = "ai_engine/artifacts/scaler.joblib"
+        model_path: Optional[str] = None,
+        scaler_path: Optional[str] = None,
     ):
-        self.model_path = model_path
-        self.scaler_path = scaler_path
+        self.model_path = resolve_dealsense_path(
+            model_path,
+            default_relative="ai_engine/artifacts/score_predictor.joblib",
+            env_var="DEALSENSE_SCORE_MODEL_PATH",
+        )
+        self.scaler_path = resolve_dealsense_path(
+            scaler_path,
+            default_relative="ai_engine/artifacts/scaler.joblib",
+            env_var="DEALSENSE_SCALER_PATH",
+        )
         self.model = None
         self.scaler = None
         self.load()

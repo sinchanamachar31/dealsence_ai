@@ -20,3 +20,9 @@ frontend/build/
 
 # Python virtual environments
 .venv314_backup/
+/.local/
+/ai_engine/artifacts/influencer_embeddings_minilm.npz
+.pytest_cache/
+.env.local
+.env.*
+!.env.example
