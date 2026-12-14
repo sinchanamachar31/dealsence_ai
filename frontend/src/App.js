@@ -6,6 +6,7 @@ import { Link, Navigation, parseRoute, profilePath, useNavigationState, useTheme
 import { useRequest } from './community/browsing';
 import { Icon } from './community/media';
 import { AccountPanel, AccountProvider } from './community/accounts';
+import { MonitoringPanel } from './community/monitoring';
 import { CreatorProfile, Explore, GuestProfile, Home, PostViewer, Reels, Search, Status } from './community/views';
 
 const destinations = [
@@ -111,6 +112,7 @@ function App() {
       <header className="community-workspace-header"><Brand /><Link to="/">Back to community</Link></header>
       <main ref={main} tabIndex={-1} className="community-workspace-main">
         <AccountPanel platform="core" />
+        <MonitoringPanel platform="core" />
         {roster.pending ? <Status title="Loading the creator directory…" />
           : <DealSenseWorkspace creators={roster.data || []} initialSubTab={page.subTab}
             initialCreatorHandle={page.key || ''} onOpenProfile={(creator) => {

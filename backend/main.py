@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from backend.api.audience_accounts import router as account_router
 from backend.api.audience_social import router as audience_router
+from backend.api.monitoring_routes import router as monitoring_router
 from backend.api.sim_routes import router as sim_router
 from backend.api.enterprise_routes import router as enterprise_router
 from backend.api.internal_bridge import router as internal_router
@@ -94,7 +95,7 @@ app = FastAPI(
 
 @app.exception_handler(RequestValidationError)
 async def private_request_validation(request: Request, error: RequestValidationError):
-    if request.url.path.startswith(("/api/accounts/", "/api/community/")):
+    if request.url.path.startswith(("/api/accounts/", "/api/community/", "/api/monitoring/")):
         return JSONResponse(status_code=422, content={"detail": "One or more submitted fields are invalid."},
                             headers={"Cache-Control": "no-store"})
     return await request_validation_exception_handler(request, error)
@@ -102,13 +103,13 @@ async def private_request_validation(request: Request, error: RequestValidationE
 
 @app.middleware("http")
 async def enforce_integration_read_only(request: Request, call_next):
-    if getattr(request.app.state, "audience_runtime", None) is not None:
-        path = request.url.path
-        if path.startswith(("/api/internal/", "/api/enterprise/")):
-            return JSONResponse(status_code=501, content={"detail": "This workflow is unavailable in the audience milestone."})
+    path = request.url.path
+    if path.startswith("/api/internal/"):
+        return JSONResponse(status_code=501, content={"detail": "Legacy ingestion is disabled. Use the consent gateway."})
+    if getattr(request.app.state, "audience_runtime", None) is not None and path.startswith("/api/enterprise/"):
+        return JSONResponse(status_code=501, content={"detail": "This workflow is unavailable in the audience milestone."})
     if getattr(request.app.state, "pg_runtime", None) is not None:
-        path = request.url.path
-        if path.startswith(("/api/internal/", "/api/enterprise/", "/api/sim/auth/")):
+        if path.startswith(("/api/enterprise/", "/api/sim/auth/")):
             return JSONResponse(status_code=501, content={
                 "detail": "This feature is unavailable in PostgreSQL foundation mode."
             })
@@ -125,7 +126,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-DealSense-Intent", "X-CSRF-Token"],
+    allow_headers=["Authorization", "Content-Type", "X-DealSense-Intent", "X-CSRF-Token", "Last-Event-ID"],
 )
 
 
@@ -143,6 +144,7 @@ app.mount(
 app.include_router(sim_router)
 app.include_router(account_router)
 app.include_router(audience_router)
+app.include_router(monitoring_router)
 app.include_router(enterprise_router)
 app.include_router(internal_router)
 app.include_router(instagram_router)

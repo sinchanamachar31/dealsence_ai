@@ -307,5 +307,8 @@ h1, h2, h3, p { margin-top: 0; }
 }
 .community-native-comments textarea { min-height: 70px; resize: vertical; }
 .community-account-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.community-monitoring input[type="checkbox"] { width: auto; }
+.community-monitoring fieldset { display: grid; gap: 6px; }
+.community-monitoring fieldset label { display: flex; align-items: center; }
 .community-native-thread, .community-native-replies { display: grid; gap: 12px; padding: 0; list-style: none; }
 .community-native-replies:not(:empty) { margin: 12px 0 0 1em; padding-inline-start: 1em; border-inline-start: 1px solid currentColor; }

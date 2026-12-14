@@ -43,12 +43,10 @@
 - **AI constraints**: Extend `SmartMatchingEngine`; never add hardcoded rankings, flagship scoring bonuses, fabricated evidence, or exposed simulator intent labels. Provisional demand-first weights (`35/20/15/10/10/5/5`) remain future design.
 
 ## 8. Current Milestone, Roadmap & Workflow
-- **Accepted checkpoint**: DS-02D-Lite.2 (`9b5bcf2586ec63f8b2752b61409f9b5b948b341b`).
-- **Active phase**: DS-03A + DS-02E-Lite. Persistent accounts and social actions use an explicitly prepared isolated SQLite pair. See the [implementation report](.local/audits/DS-03A-DS-02E-Lite/implementation_report.md) and [verification instructions](.local/audits/DS-03A-DS-02E-Lite/verification_record.md).
-- **Next entry points**: `creator_links` is the ownership input for future social-authoritative consent. Native comment revisions and the reference-only `instagram_sim.social_outbox` are the source for later durable ingestion. Links do not grant monitoring. Keep private persona data out of AI and public projections.
+- **Accepted checkpoint**: DS-03A + DS-02E-Lite (`4e2574609ce0b38453f12e6ed40b6f08c21d603a`), including the authenticated PostgreSQL rehearsal.
+- **Active phase**: DS-03B + DS-04. Apply the explicit isolated monitoring migration before starting the worker. See the [implementation and verification reports](.local/audits/DS-03B-DS-04/). The existing PostgreSQL compatibility runtime stays read-only.
+- **Next entry points**: Use `backend.services.monitoring.authorize` and `current_observations` for consent-aware DS-05/DS-06 reads. Recheck the grant fence and source revision before publishing any future derived evidence. The social outbox carries references only. Keep private persona data out of AI and public projections.
 - **Remaining sequence after owner review**:
-  - `DS-03B`: Consent-controlled monitoring
-  - `DS-04`: Durable real-time event ingestion (transactional outbox)
   - `DS-05`–`DS-08`: AI demand extraction, aggregation, matching, and explainability
   - `DS-09`–`DS-11`: Autonomous comment simulation, campaign workflows, and integration demo
 - **Workflow rules**:

@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, event, inspect, make_url
 
 from backend.core.config import PROJECT_ROOT
 from backend.database.audience_schema import AudienceSchema, SQLITE_SCHEMAS
+from backend.database.monitoring_schema import MonitoringSchema
 
 DEV_ROOT = PROJECT_ROOT / ".local" / "audience-development"
 
@@ -33,7 +34,10 @@ def sqlite_engine(path):
 class AudienceRuntime:
     def __init__(self, engine, secret, origins, *, loopback_http=False):
         self.engine = engine
-        self.schema = AudienceSchema(postgres=engine.dialect.name == "postgresql")
+        postgres = engine.dialect.name == "postgresql"
+        self.schema = AudienceSchema(postgres=postgres)
+        self.monitoring = MonitoringSchema(self.schema, postgres=postgres)
+        self.monitoring_ready = False
         self.secret = secret
         self.loopback_http = loopback_http
         self.origins = frozenset(origins)
@@ -68,6 +72,7 @@ class AudienceRuntime:
             local = inspect(connection)
             if not all(local.has_table(table.name) for table in runtime.schema.tables):
                 raise ValueError("The isolated audience schema has not been prepared.")
+            runtime.monitoring_ready = runtime.monitoring.installed(connection)
         return runtime
 
     @contextmanager

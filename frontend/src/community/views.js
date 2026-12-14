@@ -6,6 +6,7 @@ import { Navigation, Link, postPath, profilePath } from './navigation';
 import { usePagedFeed, useRequest } from './browsing';
 import { Avatar, Caption, CopyLink, Icon, Identity, Photo, Player, Tile, Timestamp, formatCount } from './media';
 import { AccountPanel } from './accounts';
+import { MonitoringPanel } from './monitoring';
 import { ContentActions, FollowAction, NativeComments } from './socialActions';
 
 export function Status({ title, text, retry }) {
@@ -134,6 +135,7 @@ export function GuestProfile({ roster }) {
       <p>Choose a creator to view their public profile.</p>
     </header>
     <AccountPanel platform="social" />
+    <MonitoringPanel platform="social" />
     {roster.pending ? <Loading label="Loading creators…" /> : roster.error
       ? <Status title="Creator directory is unavailable" retry={roster.retry} />
       : <CreatorList items={roster.data || []} />}
