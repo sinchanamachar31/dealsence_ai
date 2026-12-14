@@ -61,7 +61,7 @@ def current_revision(connection):
     ).get_current_revision()
 
 
-def migrate(connection, *, downgrade=False):
+def migrate(connection, *, downgrade=False, revision=REVISION):
     """Caller supplies a connection inside its own transaction."""
     if not connection.in_transaction():
         raise RuntimeError("Migration requires an explicit outer transaction.")
@@ -73,5 +73,5 @@ def migrate(connection, *, downgrade=False):
     if downgrade:
         command.downgrade(config, "base")
     else:
-        command.upgrade(config, "head")
+        command.upgrade(config, revision)
     connection.exec_driver_sql("RESET ROLE")

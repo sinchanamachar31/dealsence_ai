@@ -5,6 +5,8 @@ import Post from '../Post';
 import { Navigation, Link, postPath, profilePath } from './navigation';
 import { usePagedFeed, useRequest } from './browsing';
 import { Avatar, Caption, CopyLink, Icon, Identity, Photo, Player, Tile, Timestamp, formatCount } from './media';
+import { AccountPanel } from './accounts';
+import { ContentActions, FollowAction, NativeComments } from './socialActions';
 
 export function Status({ title, text, retry }) {
   return <div className="community-status">
@@ -129,8 +131,9 @@ export function Search() {
 export function GuestProfile({ roster }) {
   return <section className="community-narrow">
     <header className="community-page-header"><h1>Creator directory</h1>
-      <p>You’re browsing as a guest. Choose a creator to view their public profile.</p>
+      <p>Choose a creator to view their public profile.</p>
     </header>
+    <AccountPanel platform="social" />
     {roster.pending ? <Loading label="Loading creators…" /> : roster.error
       ? <Status title="Creator directory is unavailable" retry={roster.retry} />
       : <CreatorList items={roster.data || []} />}
@@ -197,7 +200,7 @@ export function CreatorProfile({ handle }) {
         {creator.bio && <p className="community-bio">{creator.bio}</p>}
         {creator.niche && <p className="community-niche">{creator.niche}</p>}
         <div className="community-profile-actions">
-          <button type="button" className="community-secondary" disabled title="Following is unavailable in the simulation">Follow</button>
+          <FollowAction creatorId={creator.id} />
           <Link className="community-business-link" to={'/ai/performance/' + encodeURIComponent('ig_sim_' + creator.id)}>
             <Icon name="spark" size={16} /> Business intelligence
           </Link>
@@ -238,7 +241,8 @@ export function PostViewer({ slug, overlay }) {
       <div className="community-detail-info">
         <Identity creator={item.creator} niche />
         {item.caption && <p className="community-caption"><Caption text={item.caption} /></p>}
-        <div className="community-counts"><span>{formatCount(item.likes)} likes</span><span>{formatCount(item.views)} views</span><CopyLink item={item} /></div>
+        <div className="community-counts"><span>{formatCount(item.likes)} likes</span><span>{formatCount(item.views)} views</span></div>
+        <div className="community-post-actions"><ContentActions item={item}><CopyLink item={item} /></ContentActions></div>
         <Timestamp value={item.posted_at} />
         <h3 id="post-comments-title">Comments <small>{formatCount(item.comments_count)}</small></h3>
         {item.comments.length ? <ol className="community-comment-list" aria-labelledby="post-comments-title">
@@ -246,7 +250,8 @@ export function PostViewer({ slug, overlay }) {
             <Avatar creator={{ display_name: comment.author_handle }} size={32} />
             <div><strong>{comment.author_handle}</strong><p>{comment.text}</p><Timestamp value={comment.created_at} /></div>
           </li>)}
-        </ol> : <p className="community-muted">No comments yet.</p>}
+        </ol> : <p className="community-muted">No historical comments.</p>}
+        <NativeComments key={item.id} item={item} />
       </div>
     </>}
   </section>;
@@ -313,15 +318,11 @@ export function Reels({ slug }) {
         {item.caption && <p className="community-caption"><Caption text={item.caption} /></p>}
       </div>
       <div className="community-reel-engagement" role="group" aria-label="Reel engagement">
-        <button type="button" disabled aria-label={formatCount(item.likes) + ' likes. Liking unavailable'}>
-          <span className="community-reel-action"><Icon name="heart" /></span><span>{formatCount(item.likes)}</span>
-        </button>
-        <Link to={postPath(item.content_slug)} overlay aria-label={'Open comments (' + formatCount(item.comments_count) + ')'}>
-          <span className="community-reel-action"><Icon name="comment" /></span><span>{formatCount(item.comments_count)}</span>
-        </Link>
-        <button type="button" disabled aria-label="Saving unavailable">
-          <span className="community-reel-action"><Icon name="bookmark" /></span>
-        </button>
+        <ContentActions item={item} reel>
+          <Link to={postPath(item.content_slug)} overlay aria-label={'Open comments (' + formatCount(item.comments_count) + ')'}>
+            <span className="community-reel-action"><Icon name="comment" /></span><span>{formatCount(item.comments_count)}</span>
+          </Link>
+        </ContentActions>
       </div>
     </article>
     {feed.error && <Status title="More reels could not be loaded" retry={feed.load} />}

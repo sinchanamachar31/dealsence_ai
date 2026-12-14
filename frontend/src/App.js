@@ -5,6 +5,7 @@ import DealSenseWorkspace from './components/dealsense/DealSenseWorkspace';
 import { Link, Navigation, parseRoute, profilePath, useNavigationState, useTheme } from './community/navigation';
 import { useRequest } from './community/browsing';
 import { Icon } from './community/media';
+import { AccountPanel, AccountProvider } from './community/accounts';
 import { CreatorProfile, Explore, GuestProfile, Home, PostViewer, Reels, Search, Status } from './community/views';
 
 const destinations = [
@@ -105,10 +106,11 @@ function App() {
     post: <PostViewer slug={page.key} overlay={false} />,
     missing: <Status title="Page not found" text="Use the navigation to continue browsing." />,
   };
-  return <Navigation.Provider value={navigation}>
+  return <Navigation.Provider value={navigation}><AccountProvider>
     {page.name === 'ai' ? <div className="community-workspace">
       <header className="community-workspace-header"><Brand /><Link to="/">Back to community</Link></header>
       <main ref={main} tabIndex={-1} className="community-workspace-main">
+        <AccountPanel platform="core" />
         {roster.pending ? <Status title="Loading the creator directory…" />
           : <DealSenseWorkspace creators={roster.data || []} initialSubTab={page.subTab}
             initialCreatorHandle={page.key || ''} onOpenProfile={(creator) => {
@@ -118,7 +120,7 @@ function App() {
       </main>
     </div> : <Shell pathname={path} theme={theme} toggleTheme={toggleTheme} main={main}>{socialPages[page.name]}</Shell>}
     {underlying && <PostViewer key={route.key} slug={route.key} overlay />}
-  </Navigation.Provider>;
+  </AccountProvider></Navigation.Provider>;
 }
 
 export default App;

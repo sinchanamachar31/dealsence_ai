@@ -4,6 +4,8 @@ import threading
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
@@ -11,12 +13,15 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from backend.api.audience_accounts import router as account_router
+from backend.api.audience_social import router as audience_router
 from backend.api.sim_routes import router as sim_router
 from backend.api.enterprise_routes import router as enterprise_router
 from backend.api.internal_bridge import router as internal_router
 from backend.api.instagram_routes import router as instagram_router
 
 from backend.core.config import settings
+from backend.database.audience_runtime import AudienceRuntime
 from backend.database.sim_db import engine as legacy_sim_engine, get_sim_db, init_sim_db
 from backend.database.core_db import (
     CoreBase,
@@ -49,6 +54,16 @@ async def lifespan(_app: FastAPI):
     if legacy_sim_engine.dialect.name != "sqlite" or core_engine.dialect.name != "sqlite":
         raise RuntimeError("Legacy mode accepts SQLite database URLs only.")
 
+    runtime = AudienceRuntime.from_environment(legacy_sim_engine.url, core_engine.url, settings.cors_origins)
+    if runtime is not None:
+        try:
+            _app.state.audience_runtime = runtime
+            yield
+        finally:
+            _app.state.audience_runtime = None
+            runtime.engine.dispose()
+        return
+
     # Initialize simulation database.
     init_sim_db()
 
@@ -77,8 +92,20 @@ app = FastAPI(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def private_request_validation(request: Request, error: RequestValidationError):
+    if request.url.path.startswith(("/api/accounts/", "/api/community/")):
+        return JSONResponse(status_code=422, content={"detail": "One or more submitted fields are invalid."},
+                            headers={"Cache-Control": "no-store"})
+    return await request_validation_exception_handler(request, error)
+
+
 @app.middleware("http")
 async def enforce_integration_read_only(request: Request, call_next):
+    if getattr(request.app.state, "audience_runtime", None) is not None:
+        path = request.url.path
+        if path.startswith(("/api/internal/", "/api/enterprise/")):
+            return JSONResponse(status_code=501, content={"detail": "This workflow is unavailable in the audience milestone."})
     if getattr(request.app.state, "pg_runtime", None) is not None:
         path = request.url.path
         if path.startswith(("/api/internal/", "/api/enterprise/", "/api/sim/auth/")):
@@ -98,7 +125,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-DealSense-Intent", "X-CSRF-Token"],
 )
 
 
@@ -114,6 +141,8 @@ app.mount(
 
 # Register API routers.
 app.include_router(sim_router)
+app.include_router(account_router)
+app.include_router(audience_router)
 app.include_router(enterprise_router)
 app.include_router(internal_router)
 app.include_router(instagram_router)

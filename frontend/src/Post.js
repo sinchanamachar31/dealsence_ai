@@ -1,4 +1,5 @@
 import { Link, postPath } from './community/navigation';
+import { ContentActions } from './community/socialActions';
 import { Caption, CopyLink, formatCount, Icon, Identity, Photo, Timestamp } from './community/media';
 
 export default function Post({ item, eager }) {
@@ -12,10 +13,10 @@ export default function Post({ item, eager }) {
     </Link>
     <div className="community-post-body">
       <div className="community-post-actions">
-        <button type="button" disabled className="community-icon-button" aria-label="Likes unavailable"><Icon name="heart" /></button>
-        <Link to={target} overlay className="community-icon-button" aria-label="Open comments"><Icon name="comment" /></Link>
-        <CopyLink item={item} />
-        <button type="button" disabled className="community-icon-button community-save" aria-label="Saving unavailable"><Icon name="bookmark" /></button>
+        <ContentActions item={item}>
+          <Link to={target} overlay className="community-icon-button" aria-label="Open comments"><Icon name="comment" /></Link>
+          <CopyLink item={item} />
+        </ContentActions>
       </div>
       <div className="community-counts"><strong>{formatCount(item.likes)} likes</strong>{item.video_path && <span>{formatCount(item.views)} views</span>}</div>
       {item.caption && <p className="community-caption"><Caption text={item.caption} /></p>}

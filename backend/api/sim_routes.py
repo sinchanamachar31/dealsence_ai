@@ -1,9 +1,6 @@
 from itertools import islice
-import secrets
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func, or_, text
 
@@ -25,19 +22,13 @@ from backend.services.username_registry import resolve_creator
 router = APIRouter(prefix="/api/sim", tags=["Simulation"])
 
 
-class DemoAuthRequest(BaseModel):
-    username: str = Field(min_length=1)
-    password: str = Field(min_length=1)
-    email: Optional[str] = None
-
-
 def _comment_payload(comment):
     return {
         "id": comment.id,
         "content_id": comment.content_id,
         "author_handle": comment.author_handle,
         "text": comment.text,
-        "intent_label": comment.intent_label,
+        "provenance": "legacy_unverified",
         "created_at": comment.created_at,
     }
 
@@ -157,27 +148,10 @@ def list_creators(
     ]
 
 
-def _demo_session(auth_request: DemoAuthRequest):
-    username = auth_request.username.strip()
-    if not username:
-        raise HTTPException(status_code=422, detail="Username must not be empty")
-    display_name = username.replace("_", " ").replace(".", " ").title()
-    return {
-        "access_token": secrets.token_urlsafe(32),
-        "username": username,
-        "display_name": display_name,
-        "role": "demo_user",
-    }
-
-
 @router.post("/auth/login")
-def demo_login(auth_request: DemoAuthRequest):
-    return _demo_session(auth_request)
-
-
 @router.post("/auth/register")
-def demo_register(auth_request: DemoAuthRequest):
-    return _demo_session(auth_request)
+def retired_demo_session():
+    raise HTTPException(410, "Use the persistent social account endpoints.")
 
 
 @router.get("/spotlight")

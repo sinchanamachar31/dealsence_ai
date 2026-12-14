@@ -76,18 +76,6 @@ function normalizeContent(content) {
   };
 }
 
-function expectSession(data) {
-  if (
-    !data
-    || typeof data !== 'object'
-    || typeof data.access_token !== 'string'
-    || typeof data.username !== 'string'
-  ) {
-    throw new Error('The authentication response is invalid.');
-  }
-  return data;
-}
-
 export async function fetchReadOnlyMode() {
   const health = await requestJson('/health');
   return health?.database_mode === 'postgresql' && health.read_only === true;
@@ -152,22 +140,6 @@ export function fetchCreatorProfile(handle, signal) {
           : [],
       };
     });
-}
-
-export function demoLogin(username, password) {
-  return requestJson('/api/sim/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  }).then(expectSession);
-}
-
-export function demoRegister(username, email, password) {
-  return requestJson('/api/sim/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, email: email || null, password }),
-  }).then(expectSession);
 }
 
 // ---------------------------------------------------------------------------

@@ -295,3 +295,17 @@ h1, h2, h3, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Account forms and native comments use the existing community palette. */
+.community-account-panel, .community-native-comments { display: grid; gap: 12px; margin-block: 16px; }
+.community-account-panel h2, .community-account-panel h3, .community-native-comments h3 { margin: 0; }
+.community-account-panel form, .community-native-comments form { display: grid; gap: 10px; max-width: 420px; }
+.community-account-panel label, .community-native-comments label { display: grid; gap: 4px; }
+.community-account-panel input, .community-account-panel select, .community-native-comments textarea {
+  width: 100%; font: inherit; color: inherit; background: transparent;
+  border: 1px solid currentColor; border-radius: 6px; padding: 7px 9px;
+}
+.community-native-comments textarea { min-height: 70px; resize: vertical; }
+.community-account-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.community-native-thread, .community-native-replies { display: grid; gap: 12px; padding: 0; list-style: none; }
+.community-native-replies:not(:empty) { margin: 12px 0 0 1em; padding-inline-start: 1em; border-inline-start: 1px solid currentColor; }

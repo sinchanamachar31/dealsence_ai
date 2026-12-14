@@ -43,11 +43,10 @@
 - **AI constraints**: Extend `SmartMatchingEngine`; never add hardcoded rankings, flagship scoring bonuses, fabricated evidence, or exposed simulator intent labels. Provisional demand-first weights (`35/20/15/10/10/5/5`) remain future design.
 
 ## 8. Current Milestone, Roadmap & Workflow
-- **Accepted checkpoint**: `DS-02C.1` (`083fa834af8c42e118b6835b0ff4f9ff4b99658b`, receipt at [.local/audits/DS-02C.1/git-checkpoint-20261214-004351/DS-02C_GIT_CHECKPOINT_RECEIPT.md](.local/audits/DS-02C.1/git-checkpoint-20261214-004351/DS-02C_GIT_CHECKPOINT_RECEIPT.md)).
-- **Active phase**: DS-02D-Lite.2 media integration. See the [completion report](.local/audits/DS-02D-Lite.2/DS-02D-LITE.2_COMPLETION_REPORT.md). Owner approval is required before the Git checkpoint.
+- **Accepted checkpoint**: DS-02D-Lite.2 (`9b5bcf2586ec63f8b2752b61409f9b5b948b341b`).
+- **Active phase**: DS-03A + DS-02E-Lite. Persistent accounts and social actions use an explicitly prepared isolated SQLite pair. See the [implementation report](.local/audits/DS-03A-DS-02E-Lite/implementation_report.md) and [verification instructions](.local/audits/DS-03A-DS-02E-Lite/verification_record.md).
+- **Next entry points**: `creator_links` is the ownership input for future social-authoritative consent. Native comment revisions and the reference-only `instagram_sim.social_outbox` are the source for later durable ingestion. Links do not grant monitoring. Keep private persona data out of AI and public projections.
 - **Remaining sequence after owner review**:
-  - `DS-03A`: Authentication and account linking
-  - `DS-02E`: Persistent audience identities and social interactions
   - `DS-03B`: Consent-controlled monitoring
   - `DS-04`: Durable real-time event ingestion (transactional outbox)
   - `DS-05`–`DS-08`: AI demand extraction, aggregation, matching, and explainability
