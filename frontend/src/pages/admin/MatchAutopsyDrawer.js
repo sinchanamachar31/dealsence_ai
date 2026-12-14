@@ -36,8 +36,77 @@ function factorLabel(value) {
   return value.replaceAll('_', ' ');
 }
 
+const points = (value) => Number.isFinite(value) ? value.toFixed(2) : 'Unavailable';
+const similarity = (value) => Number.isFinite(value) ? value.toFixed(4) : 'Unavailable';
+const amount = (value) => Number.isFinite(value)
+  ? value.toLocaleString(undefined, { style: 'currency', currency: 'USD' }) : 'Unavailable';
+
+function MatchDetails({ creator, diagnostics, request }) {
+  const fit = creator.audience_fit;
+  const budget = creator.budget_fit;
+  const fallback = diagnostics.fallback_used || diagnostics.matching_mode === 'tfidf_fallback';
+  const hybrid = !fallback && diagnostics.matching_mode === 'hybrid'
+    && Number.isFinite(creator.semantic_similarity);
+  const targets = {
+    age: request?.target_age_range, gender: request?.target_gender,
+    interests: request?.target_interests?.join(', '), location: request?.target_location,
+  };
+  const affordability = { exact: 'Exactly on budget', over: 'Over budget', within: 'Within budget' };
+  return (
+    <Stack spacing={1.25} sx={{ mb: 2, overflowWrap: 'anywhere' }}>
+      <Typography variant="h6">Product similarity</Typography>
+      <Alert severity={fallback ? 'warning' : 'info'}>
+        {fallback ? 'TF-IDF fallback · Semantic inference unavailable'
+          : hybrid ? `Hybrid inference · ${diagnostics.model_name || 'Sentence transformer'} + TF-IDF`
+            : diagnostics.embedding_engine === 'tfidf_cosine' ? 'TF-IDF only' : 'Inference mode unavailable'}
+      </Alert>
+      <Typography variant="body2">
+        Semantic similarity {fallback ? 'Unavailable' : similarity(creator.semantic_similarity)}
+        {' · '}TF-IDF {similarity(creator.tfidf_similarity)}
+      </Typography>
+      {hybrid && <Typography variant="body2">
+        Hybrid similarity {similarity(creator.compatibility_similarity)} (60% semantic, 40% TF-IDF)
+      </Typography>}
+      <Typography variant="caption">Similarity ranges from 0 to 1. It sets the creator-product compatibility factor.</Typography>
+      <Divider />
+      <Typography variant="h6">Audience fit</Typography>
+      {fit?.mode === 'category_reach' && <Typography variant="body2">
+        Using category and reach because no targeted audience data could be scored.
+      </Typography>}
+      {Object.entries(targets).map(([field, target]) => {
+        const score = fit?.dimension_scores?.[field];
+        const status = fit?.missing_fields?.includes(field) ? 'Missing evidence'
+          : Number.isFinite(score) ? `${points(score)}/100`
+            : target || fit?.used_fields?.includes(field) ? 'Score unavailable' : 'Not targeted';
+        return (
+          <Typography variant="body2" key={field}>
+            <strong>{field[0].toUpperCase() + field.slice(1)}</strong>
+            {target && ` · ${target}`} — {status}
+          </Typography>
+        );
+      })}
+      {fit?.interest_source === 'high_intent_categories' && (
+        <Typography variant="caption">Interest fit uses high-intent comment categories as a proxy.</Typography>
+      )}
+      <Divider />
+      <Typography variant="h6">Budget fit</Typography>
+      <Typography variant="body2">
+        Estimated fee {amount(creator.recommended_fee)} · Budget {amount(budget?.budget ?? request?.budget)}
+      </Typography>
+      <Typography variant="body2">
+        {affordability[budget?.status] || 'Affordability unavailable'}
+        {Number.isFinite(budget?.remaining) && budget.remaining !== 0
+          && ` · ${amount(Math.abs(budget.remaining))} ${budget.remaining < 0 ? 'over' : 'remaining'}`}
+        {Number.isFinite(budget?.score) && ` · ${points(budget.score)}/100`}
+      </Typography>
+    </Stack>
+  );
+}
+
 export default function MatchAutopsyDrawer({
   creator,
+  diagnostics = {},
+  request,
   productName,
   enterpriseId,
   objective,
@@ -94,7 +163,8 @@ export default function MatchAutopsyDrawer({
       anchor="right"
       open={Boolean(creator)}
       onClose={onClose}
-      PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3, overflowY: 'auto' } }}
+      PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3, overflowY: 'auto',
+        boxSizing: 'border-box', '& > *': { flexShrink: 0 } } }}
     >
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={2}>
         <div>
@@ -105,9 +175,8 @@ export default function MatchAutopsyDrawer({
         </div>
         <Button onClick={onClose}>Close</Button>
       </Stack>
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2, mb: 2 }}>
-        <Chip label={`Match score ${Number(creator.match_score).toFixed(1)}`} color="primary" />
-        <EvidenceConfidenceBadge confidence={creator.evidence?.evidence_confidence} />
+      <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center" sx={{ mt: 2 }}>
+        <Chip label={`Weighted compatibility ${points(creator.match_score)}/100`} color="primary" />
         {rankDelta !== undefined && rankDelta !== null && (
           <Chip
             variant="outlined"
@@ -117,6 +186,9 @@ export default function MatchAutopsyDrawer({
         )}
       </Stack>
 
+      <Typography variant="body2" sx={{ my: 1.5 }}>
+        This score measures fit for your objective. It is not a probability of campaign success.
+      </Typography>
       <TextField
         select
         label="What-if objective"
@@ -154,16 +226,36 @@ export default function MatchAutopsyDrawer({
       ) : (
         <EmptyState title="No score breakdown" description="This result has no factor contributions to chart." />
       )}
-      <Stack spacing={1} sx={{ mb: 2 }}>
-        {creator.breakdown?.map((factor) => (
-          <Typography key={factor.factor} variant="body2">
-            <strong>{factorLabel(factor.factor)}</strong>
-            {` — ${Number(factor.score).toFixed(1)} × ${(factor.weight * 100).toFixed(0)}% = `}
-            {Number(factor.contribution).toFixed(2)}
-          </Typography>
-        ))}
-      </Stack>
+      {!!creator.breakdown?.length && (
+        <Box sx={{ overflowX: 'auto', flexShrink: 0, mb: 2, '& table': { width: '100%', fontSize: 14,
+          fontVariantNumeric: 'tabular-nums' }, '& th, & td': { p: 0.75, textAlign: 'right' },
+          '& tr > :first-child': { textAlign: 'left', textTransform: 'capitalize' } }}>
+          <table aria-label="Weighted score contributions">
+            <thead><tr><th>Factor</th><th>Score</th><th>Weight</th><th>Points</th></tr></thead>
+            <tbody>{creator.breakdown.map((factor) => (
+              <tr key={factor.factor}>
+                <th scope="row">{factorLabel(factor.factor)}</th>
+                <td>{points(factor.score)}</td>
+                <td>{factor.weight.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 12 })}</td>
+                <td>{points(factor.contribution)}</td>
+              </tr>
+            ))}</tbody>
+            <tfoot><tr><th colSpan={3}>Weighted compatibility</th><td>{points(creator.match_score)}</td></tr></tfoot>
+          </table>
+        </Box>
+      )}
       <Alert severity="info" sx={{ mb: 2 }}>{creator.explanation}</Alert>
+      <MatchDetails creator={creator} diagnostics={diagnostics} request={request} />
+      <Divider sx={{ my: 2 }} />
+      <Typography variant="h6">Trust Radar</Typography>
+      <Box sx={{ my: 1 }}>
+        {creator.evidence?.evidence_confidence
+          ? <EvidenceConfidenceBadge confidence={creator.evidence.evidence_confidence} />
+          : 'Evidence confidence unavailable'}
+        <Typography variant="body2" sx={{ mt: 1 }}>
+          Confidence reflects the quality of listing and activity evidence. It adds no ranking points.
+        </Typography>
+      </Box>
       <Typography variant="subtitle1" fontWeight={700}>Missing evidence</Typography>
       {creator.missing_evidence?.length ? (
         <ul className="admin-evidence-list">
@@ -175,8 +267,6 @@ export default function MatchAutopsyDrawer({
         </Typography>
       )}
 
-      <Divider sx={{ my: 2 }} />
-      <Typography variant="h6">Trust Radar</Typography>
       <Stack spacing={1} sx={{ mt: 1.5 }}>
         <Typography variant="body2">
           <strong>Data source:</strong> {creator.evidence?.data_source || 'Not reported'}

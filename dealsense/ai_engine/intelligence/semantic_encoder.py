@@ -23,9 +23,10 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-LOCAL_MODEL_DIR = os.path.join("ai_engine", "artifacts", "models", "all-MiniLM-L6-v2")
+_ARTIFACTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "artifacts")
+LOCAL_MODEL_DIR = os.path.join(_ARTIFACTS, "models", "all-MiniLM-L6-v2")
 DEFAULT_EMBEDDING_CACHE_PATH = os.path.join(
-    "ai_engine", "artifacts", "influencer_embeddings_minilm.npz"
+    _ARTIFACTS, "influencer_embeddings_minilm.npz"
 )
 DEFAULT_SEMANTIC_WEIGHTS = {
     "sentence_weight": 0.60,
@@ -154,7 +155,7 @@ def load_local_sentence_transformer(
 
         try:
             from sentence_transformers import SentenceTransformer
-        except ImportError as exc:
+        except (ImportError, OSError, RuntimeError) as exc:
             status = f"unavailable_missing_package:{exc}"
             _MODEL_STATUS_CACHE[cache_key] = status
             return None, status
@@ -232,30 +233,58 @@ class SemanticMatcher:
         self.loaded_from_disk_cache: bool = False
         self.corpus_fingerprint: Optional[str] = None
         self._query_embedding_cache = OrderedDict()
+        self._profile_rows = {}
+
+    def _encode(self, texts: List[str], batch_size: int) -> Optional[np.ndarray]:
+        """Keep model failures local so ranking can use its TF-IDF fallback."""
+        try:
+            vectors = self.model.encode(
+                texts, batch_size=batch_size, normalize_embeddings=True,
+                convert_to_numpy=True, show_progress_bar=False,
+            )
+            matrix = np.asarray(vectors, dtype=np.float32)
+            if matrix.ndim == 1 and len(texts) == 1:
+                matrix = matrix.reshape(1, -1)
+            if matrix.ndim != 2 or matrix.shape[0] != len(texts) or not matrix.shape[1]:
+                raise ValueError("Invalid embedding shape")
+            norms = np.linalg.norm(matrix, axis=1)
+            if not np.isfinite(norms).all() or (norms <= 0).any():
+                raise ValueError("Invalid embedding norms")
+            return matrix / norms[:, None]
+        except Exception as exc:
+            logger.warning("Semantic inference failed (%s), using TF-IDF", type(exc).__name__)
+            return None
 
     def fit_corpus(
         self,
         records: Sequence[Dict[str, Any]],
         force_recompute: bool = False,
         persist_cache: bool = True,
+        reuse_profiles: bool = False,
     ) -> bool:
         """Prepares cached L2-normalized embeddings for all creators in `records`."""
+        # Keep only the last live snapshot. Never mix it with a disk-backed corpus.
+        reuse = reuse_profiles and not force_recompute and self.embedding_cache_path is None
+        previous_model = self.model
+        previous = self.embeddings if reuse else None
+        rows = self._profile_rows
+        self._profile_rows = {}
         self.loaded_from_disk_cache = False
-        self._query_embedding_cache.clear()
+        self.embeddings = self.valid_mask = None
+        self.available = False
+        if not reuse:
+            self._query_embedding_cache.clear()
         if not records:
-            self.embeddings = None
-            self.valid_mask = None
-            self.available = False
             self.status = "empty_corpus"
             return False
 
         self.model, self.status = load_local_sentence_transformer(
             self.model_name_or_path, allow_download=self.allow_download
         )
+        if self.model is not previous_model:
+            previous = None
+            self._query_embedding_cache.clear()
         if self.model is None:
-            self.embeddings = None
-            self.valid_mask = None
-            self.available = False
             return False
 
         texts = [build_influencer_semantic_text(rec) for rec in records]
@@ -278,7 +307,13 @@ class SemanticMatcher:
                         cached_fp == fingerprint
                         and embs.ndim == 2
                         and embs.shape[0] == len(records)
+                        and embs.shape[1] == self.model.get_embedding_dimension()
                         and mask.shape == (len(records),)
+                        and mask.dtype == np.bool_
+                        and np.array_equal(mask, [bool(text) for text in texts])
+                        and mask.any()
+                        and np.isfinite(embs).all()
+                        and np.allclose(np.linalg.norm(embs, axis=1), mask, atol=1e-5)
                     ):
                         self.embeddings = embs.astype(np.float32, copy=False)
                         self.valid_mask = mask.astype(bool, copy=False)
@@ -292,31 +327,28 @@ class SemanticMatcher:
         non_empty_indices = [i for i, txt in enumerate(texts) if txt]
         valid_mask = np.zeros(len(records), dtype=bool)
         if not non_empty_indices:
-            self.embeddings = None
-            self.valid_mask = valid_mask
-            self.available = False
             self.status = "no_valid_influencer_descriptions"
             return False
 
-        encoded = self.model.encode(
-            [texts[i] for i in non_empty_indices],
-            batch_size=self.batch_size,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
-        encoded = np.asarray(encoded, dtype=np.float32)
-        if encoded.ndim == 1:
-            encoded = encoded.reshape(1, -1)
-
-        dim = encoded.shape[1]
+        dim = self.model.get_embedding_dimension()
         full_embs = np.zeros((len(records), dim), dtype=np.float32)
-        for row_pos, rec_idx in enumerate(non_empty_indices):
-            vec = encoded[row_pos]
-            norm = float(np.linalg.norm(vec))
-            if norm > 0.0 and np.isfinite(norm):
-                full_embs[rec_idx] = vec / norm
-                valid_mask[rec_idx] = True
+        missing = non_empty_indices
+        if reuse:
+            missing = []
+            for i in non_empty_indices:
+                key = hashlib.sha256(texts[i].encode("utf-8")).digest()
+                self._profile_rows[key] = i
+                if previous is not None and key in rows:
+                    full_embs[i] = previous[rows[key]]
+                else:
+                    missing.append(i)
+        if missing:
+            encoded = self._encode([texts[i] for i in missing], self.batch_size)
+            if encoded is None or encoded.shape[1] != dim:
+                self.status = "corpus_inference_failed"
+                return False
+            full_embs[missing] = encoded
+        valid_mask[non_empty_indices] = True
 
         self.embeddings = full_embs
         self.valid_mask = valid_mask
@@ -350,18 +382,10 @@ class SemanticMatcher:
             self._query_embedding_cache.move_to_end(query_text)
             return cached
 
-        vec = self.model.encode(
-            [query_text],
-            batch_size=1,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
-        arr = np.asarray(vec, dtype=np.float32).ravel()
-        norm = float(np.linalg.norm(arr))
-        if arr.size == 0 or norm <= 0.0 or not np.all(np.isfinite(arr)):
+        vec = self._encode([query_text], 1)
+        if vec is None or (self.embeddings is not None and vec.shape[1] != self.embeddings.shape[1]):
             return None
-        normalized = arr / norm
+        normalized = vec[0]
         self._query_embedding_cache[query_text] = normalized
         if len(self._query_embedding_cache) > 256:
             self._query_embedding_cache.popitem(last=False)
@@ -382,6 +406,13 @@ class SemanticMatcher:
         normalized = np.clip(raw_cos, 0.0, 1.0).astype(np.float32, copy=False)
         normalized = np.where(self.valid_mask, normalized, np.float32(0.0))
         return normalized, True
+
+
+def hybrid_similarity(semantic, lexical, weights=None):
+    """Blend normalized cosine scores with the engine's validated weights."""
+    weights = DEFAULT_SEMANTIC_WEIGHTS if weights is None else weights
+    return np.clip(weights["sentence_weight"] * semantic +
+                   weights["tfidf_weight"] * np.asarray(lexical), 0.0, 1.0)
 
 
 def validate_semantic_weights(weights: Optional[Dict[str, Any]]) -> Dict[str, float]:

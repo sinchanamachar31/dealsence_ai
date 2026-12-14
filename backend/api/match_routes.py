@@ -1,7 +1,7 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy.orm import Session
 
 from backend.database.core_db import get_core_db
@@ -17,15 +17,37 @@ from backend.services.matching import (
 
 router = APIRouter(prefix="/api/match", tags=["Matching"])
 Objective = Literal["max_reach", "min_cost_per_click", "max_engagement"]
+TargetText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class MatchRequest(BaseModel):
     product_name: str = Field(min_length=1, max_length=180)
     category: str = Field(min_length=1, max_length=80)
     description: str = Field(min_length=1, max_length=2000)
-    budget: float = Field(ge=0)
+    budget: float = Field(ge=0, allow_inf_nan=False)
+    strict_budget: bool = False
+    target_age_range: str | None = Field(
+        None, pattern=r"^\d{1,3}(-\d{1,3}|\+)$",
+        validation_alias=AliasChoices("target_age_range", "target_customer_age"),
+    )
+    target_gender: TargetText | None = Field(
+        None, validation_alias=AliasChoices("target_gender", "target_customer_gender")
+    )
+    target_interests: list[TargetText] | None = Field(
+        None, max_length=50, validation_alias=AliasChoices("target_interests", "target_customer_interests")
+    )
+    target_location: TargetText | None = None
     objective: Objective
     top_k: int = Field(default=10, ge=1, le=100)
+
+    @field_validator("target_age_range")
+    @classmethod
+    def validate_age(cls, value):
+        if value:
+            low, _, high = value.rstrip("+").partition("-")
+            if not 13 <= int(low) <= int(high or 100) <= 100:
+                raise ValueError("Use an ascending age range between 13 and 100, e.g. 18-34 or 45+.")
+        return value
 
 
 class MatchWhatIfRequest(MatchRequest):
@@ -53,6 +75,11 @@ def _rank(payload: MatchRequest, core_db: Session, sim_db: Session, weights=None
             core_db=core_db,
             sim_db=sim_db,
             weights=weights,
+            strict_budget=payload.strict_budget,
+            target_age_range=payload.target_age_range,
+            target_gender=payload.target_gender,
+            target_interests=payload.target_interests,
+            target_location=payload.target_location,
         )
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
@@ -81,6 +108,9 @@ def match_what_if(
         "objective": payload.objective,
         "weights": after["weights"],
         "embedding_engine": after["embedding_engine"],
+        "matching_mode": after["matching_mode"],
+        "model_name": after["model_name"],
+        "fallback_used": after["fallback_used"],
         "old_top_creator_id": before["results"][0]["sim_creator_id"] if before["results"] else None,
         "new_top_creator_id": after["results"][0]["sim_creator_id"] if after["results"] else None,
         "results": after["results"],

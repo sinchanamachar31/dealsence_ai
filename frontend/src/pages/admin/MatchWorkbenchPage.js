@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Button,
+  Checkbox,
+  FormControlLabel,
   MenuItem,
   Stack,
   TextField,
@@ -38,8 +40,19 @@ export default function MatchWorkbenchPage() {
     description: '',
     budget: '',
     objective: 'max_reach',
+    target_age_range: '',
+    target_gender: '',
+    target_interests: '',
+    target_location: '',
+    strict_budget: false,
   });
   const [results, setResults] = useState([]);
+  const [diagnostics, setDiagnostics] = useState({});
+  const showRanking = ({ results: rows, matching_mode, model_name, fallback_used, embedding_engine }) => {
+    setResults(rows || []);
+    setDiagnostics({ matching_mode, model_name, fallback_used, embedding_engine });
+  };
+  const interests = form.target_interests.split(',').map((value) => value.trim()).filter(Boolean);
   const [activeObjective, setActiveObjective] = useState('max_reach');
   const [lastInput, setLastInput] = useState(null);
   const [rankChanges, setRankChanges] = useState({});
@@ -106,6 +119,16 @@ export default function MatchWorkbenchPage() {
       return 'Product name, category, and description are required.';
     }
     const budget = Number(form.budget);
+    const age = form.target_age_range.trim();
+    if (age) {
+      const range = age.match(/^(\d{1,3})(?:-(\d{1,3})|\+)$/);
+      if (!range || +range[1] < 13 || +range[1] > +(range[2] || 100) || +range[2] > 100) {
+        return 'Enter ages from 13 to 100 in ascending order, for example 18-34 or 45+.';
+      }
+    }
+    if (interests.length > 50 || interests.some((value) => value.length > 100)) {
+      return 'Enter up to 50 interests, each at most 100 characters.';
+    }
     if (!Number.isFinite(budget) || budget < 0) return 'Budget must be a non-negative number.';
     return '';
   };
@@ -123,12 +146,17 @@ export default function MatchWorkbenchPage() {
       budget: Number(form.budget),
       objective: form.objective,
       top_k: 10,
+      ...(form.target_age_range.trim() && { target_age_range: form.target_age_range.trim() }),
+      ...(form.target_gender && { target_gender: form.target_gender }),
+      ...(interests.length && { target_interests: interests }),
+      ...(form.target_location.trim() && { target_location: form.target_location.trim() }),
+      ...(form.strict_budget && { strict_budget: true }),
     };
     setLoading(true);
     setError('');
     try {
       const response = await apiPost('/api/match', request);
-      setResults(response.results || []);
+      showRanking(response);
       setRankChanges({});
       setActiveObjective(request.objective);
       setForm((current) => ({ ...current, objective: request.objective }));
@@ -151,7 +179,7 @@ export default function MatchWorkbenchPage() {
         comparison_objective: activeObjective,
         objective,
       });
-      setResults(response.results || []);
+      showRanking(response);
       setRankChanges(Object.fromEntries(
         (response.changes || []).map((item) => [item.sim_creator_id, item]),
       ));
@@ -182,8 +210,8 @@ export default function MatchWorkbenchPage() {
     { key: 'followers', label: 'Followers' },
     {
       key: 'match_score',
-      label: 'Match score',
-      render: (row) => <ScoreBadge score={row.match_score} label="Match score" />,
+      label: 'Weighted compatibility',
+      render: (row) => <ScoreBadge score={row.match_score} label="Weighted compatibility" />,
     },
     {
       key: 'evidence_confidence',
@@ -315,6 +343,28 @@ export default function MatchWorkbenchPage() {
               <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>
             ))}
           </TextField>
+          <FormControlLabel label="Only show creators within budget" control={(
+            <Checkbox checked={form.strict_budget} onChange={(_, checked) => (
+              setForm((current) => ({ ...current, strict_budget: checked }))
+            )} />
+          )} />
+          <details style={{ gridColumn: '1 / -1' }}>
+            <summary style={{ cursor: 'pointer' }}>Audience targeting (optional)</summary>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 2 }}>
+              <TextField fullWidth label="Age range" placeholder="18-34 or 45+"
+                value={form.target_age_range} onChange={updateForm('target_age_range')} />
+              <TextField fullWidth select label="Target gender"
+                value={form.target_gender} onChange={updateForm('target_gender')}>
+                <MenuItem value="">Any gender</MenuItem>
+                <MenuItem value="female">Female</MenuItem>
+                <MenuItem value="male">Male</MenuItem>
+              </TextField>
+              <TextField fullWidth label="Audience interests" helperText="Separate with commas"
+                value={form.target_interests} onChange={updateForm('target_interests')} />
+              <TextField fullWidth label="Target location" inputProps={{ maxLength: 100 }}
+                value={form.target_location} onChange={updateForm('target_location')} />
+            </Stack>
+          </details>
           <Button type="submit" variant="contained" disabled={loading || !enterprises?.length}>
             {loading ? 'Matching…' : 'Run match'}
           </Button>
@@ -327,6 +377,7 @@ export default function MatchWorkbenchPage() {
           <div className="admin-results-heading">
             <div>
               <h2>Ranked creators</h2>
+              <p>Weighted compatibility is scored out of 100. It does not predict campaign success.</p>
               <p>Active objective: {objectives.find((item) => item.value === activeObjective)?.label}</p>
             </div>
             {lastInput && (
@@ -355,13 +406,17 @@ export default function MatchWorkbenchPage() {
         </>
       )}
       {!loading && lastInput && results.length === 0 && (
-        <EmptyState title="No creators matched" description="No available creator listings were found for this match." />
+        <EmptyState title="No creators matched" description={lastInput.strict_budget
+          ? 'No available creators fit this budget. Increase it or turn off the budget filter.'
+          : 'No available creator listings were found for this match.'} />
       )}
       {!loading && !lastInput && !enterprisesLoading && !enterprisesError && !enterprises?.length && (
         <EmptyState title="No enterprises are available" description="Create an enterprise before running a match." />
       )}
 
       <MatchAutopsyDrawer
+        diagnostics={diagnostics}
+        request={lastInput}
         creator={selectedCreator}
         productName={lastInput?.product_name || ''}
         enterpriseId={enterpriseId}

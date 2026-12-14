@@ -24,10 +24,7 @@ from src.schemas import (
 router = APIRouter()
 
 # Initialize core engine components
-engine = SmartMatchingEngine(
-    dataset_path="ai_engine/datasets/processed/unified_influencers.json",
-    nlp_model_path="ai_engine/artifacts/nlp_vectorizer.joblib"
-)
+engine = SmartMatchingEngine()
 predictor = CampaignPerformancePredictor()
 optimizer = CampaignOptimizer(matching_engine=engine, performance_predictor=predictor)
 perf_model = InfluencerPerformanceModel(
@@ -52,15 +49,15 @@ class RecommendationAPIRequest(BaseModel):
 
 
 class CompareInfluencersRequest(BaseModel):
-    influencer_id_a: str = Field(..., example="inf_1001")
-    influencer_id_b: str = Field(..., example="inf_1002")
+    influencer_id_a: str = Field(..., json_schema_extra={"example": "inf_1001"})
+    influencer_id_b: str = Field(..., json_schema_extra={"example": "inf_1002"})
     product: ProductInput
 
 
 class PredictCampaignRequest(BaseModel):
-    influencer_id: Optional[str] = Field(None, example="inf_1001")
+    influencer_id: Optional[str] = Field(None, json_schema_extra={"example": "inf_1001"})
     influencer_profile: Optional[Dict[str, Any]] = None
-    campaign_budget: Optional[float] = Field(50000.0, example=50000.0)
+    campaign_budget: Optional[float] = Field(50000.0, json_schema_extra={"example": 50000.0})
 
 
 # ---------------------------------------------------------------------------

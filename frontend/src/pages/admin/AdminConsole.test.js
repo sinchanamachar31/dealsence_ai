@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../../App';
+import MatchWorkbenchPage from './MatchWorkbenchPage';
 
 const enterprise = {
   id: 1,
@@ -127,6 +128,79 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+async function fillWorkbench() {
+  render(<MatchWorkbenchPage />);
+  fireEvent.change(await screen.findByRole('textbox', { name: /Product name/ }), { target: { value: 'Bowl' } });
+  fireEvent.change(screen.getByRole('textbox', { name: /Category/ }), { target: { value: 'Food' } });
+  fireEvent.change(screen.getByRole('textbox', { name: /Product description/ }), { target: { value: 'Millet' } });
+}
+
+test('targeting carries into what-if and the drawer explains the submitted match', async () => {
+  await fillWorkbench();
+  fireEvent.click(screen.getByText('Audience targeting (optional)'));
+  fireEvent.change(screen.getByLabelText('Age range'), { target: { value: '18-34' } });
+  fireEvent.change(screen.getByLabelText('Audience interests'), { target: { value: 'Food, Health' } });
+  fireEvent.change(screen.getByLabelText('Target location'), { target: { value: 'Mumbai' } });
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Target gender' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Female' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /within budget/ }));
+  const targets = {
+    target_age_range: '18-34', target_gender: 'female', target_interests: ['Food', 'Health'],
+    target_location: 'Mumbai', strict_budget: true,
+  };
+  const payload = {
+    matching_mode: 'hybrid', model_name: 'all-MiniLM-L6-v2', fallback_used: false,
+    results: [{
+      ...reachCreator, semantic_similarity: .9, tfidf_similarity: .65, compatibility_similarity: .8,
+      audience_fit: {
+        dimension_scores: { gender: 95, location: 100, interests: 80 },
+        missing_fields: ['age'], interest_source: 'high_intent_categories',
+      },
+      budget_fit: { status: 'within', budget: 50000, remaining: 48000, score: 80 },
+    }],
+  };
+  global.fetch.mockImplementationOnce(() => response(payload));
+  fireEvent.click(screen.getByRole('button', { name: 'Run match' }));
+  expect(await screen.findByText('Reach Candidate')).toBeInTheDocument();
+  expect(JSON.parse(global.fetch.mock.calls.at(-1)[1].body)).toMatchObject(targets);
+  fireEvent.change(screen.getByLabelText('Target location'), { target: { value: 'Delhi' } });
+  global.fetch.mockImplementationOnce(() => response({ ...payload, changes: [{ sim_creator_id: 8, rank_delta: 1 }] }));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'What-if objective' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Maximize engagement' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Autopsy' }));
+  expect(JSON.parse(global.fetch.mock.calls.at(-1)[1].body)).toMatchObject({ ...targets, objective: 'max_engagement' });
+  expect(await screen.findByText(/Hybrid inference.*MiniLM/)).toBeInTheDocument();
+  expect(screen.getByText(/Hybrid similarity 0.8000/)).toBeInTheDocument();
+  expect(screen.getByText(/18-34.*Missing evidence/)).toBeInTheDocument();
+  expect(screen.getByText(/Mumbai.*100.00/)).toBeInTheDocument();
+  expect(screen.getByText(/high-intent comment categories/)).toBeInTheDocument();
+  expect(screen.getByText(/Within budget.*80.00/)).toBeInTheDocument();
+  expect(screen.getByText(/not a probability/)).toBeInTheDocument();
+  expect(screen.getByText('Rank change +1')).toBeInTheDocument();
+  const table = within(screen.getByRole('table', { name: 'Weighted score contributions' }));
+  expect(table.getAllByRole('row')).toHaveLength(7);
+  expect(table.getByText('70.20')).toBeInTheDocument();
+  expect(table.getByText('84.50')).toBeInTheDocument();
+});
+
+test('untargeted fallback reports only lexical matching and explains an overrun', async () => {
+  await fillWorkbench();
+  global.fetch.mockImplementationOnce(() => response({
+    matching_mode: 'tfidf_fallback', fallback_used: true,
+    results: [{ ...reachCreator, tfidf_similarity: .32, semantic_similarity: null,
+      audience_fit: { mode: 'category_reach' },
+      budget_fit: { status: 'over', remaining: -100, score: 60 } }],
+  }));
+  fireEvent.click(screen.getByRole('button', { name: 'Run match' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Autopsy' }));
+  expect(await screen.findByText(/TF-IDF fallback/)).toBeInTheDocument();
+  expect(screen.getByText(/TF-IDF 0.3200/)).toBeInTheDocument();
+  expect(screen.queryByText(/Hybrid inference/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Using category and reach/)).toBeInTheDocument();
+  expect(screen.getByText(/Over budget.*60.00/)).toBeInTheDocument();
+  expect(JSON.parse(global.fetch.mock.calls.at(-1)[1].body)).not.toHaveProperty('strict_budget');
 });
 
 test('admin can switch objectives, inspect evidence, and assign a ranked creator', async () => {

@@ -77,7 +77,7 @@ test('evaluation compares both rankings using seeded niche relevance', async () 
   fireEvent.click(await screen.findByRole('link', { name: 'Evaluation' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Run evaluation' }));
 
-  expect(await screen.findByText(/Ground truth is the seeded creator niche matching the promotion category exactly/)).toBeInTheDocument();
+  expect(await screen.findByText(/This heuristic counts exact matches/)).toBeInTheDocument();
   expect(screen.getByText('0.667')).toBeInTheDocument();
   expect(screen.getByText('0.333')).toBeInTheDocument();
   expect(screen.getByText('0.613')).toBeInTheDocument();

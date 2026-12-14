@@ -22,6 +22,7 @@ from ai_engine.intelligence.semantic_encoder import (
     DEFAULT_EMBEDDING_CACHE_PATH,
     DEFAULT_SEMANTIC_WEIGHTS,
     SemanticMatcher,
+    hybrid_similarity,
     validate_semantic_weights,
 )
 from ai_engine.recommendation.explainability import generate_recommendation_explanation
@@ -196,11 +197,14 @@ def _build_dynamic_reason(
     return f"{tier_label} ({niche_label}): strong {driver_phrase}."
 
 
+_ENGINE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 class SmartMatchingEngine:
     def __init__(
         self,
-        dataset_path: str = "ai_engine/datasets/processed/unified_influencers.json",
-        nlp_model_path: str = "ai_engine/artifacts/nlp_vectorizer.joblib",
+        dataset_path: str = os.path.join(_ENGINE_DIR, "datasets", "processed", "unified_influencers.json"),
+        nlp_model_path: str = os.path.join(_ENGINE_DIR, "artifacts", "nlp_vectorizer.joblib"),
         semantic_model_path: Optional[str] = None,
         embedding_cache_path: Optional[str] = DEFAULT_EMBEDDING_CACHE_PATH,
         semantic_weights: Optional[Dict[str, float]] = None,
@@ -429,15 +433,8 @@ class SmartMatchingEngine:
                 combined = sem_sims
         else:
             active_mode = "hybrid"
-            w_sem = sem_w["sentence_weight"]
-            w_tf = sem_w["tfidf_weight"]
-            valid_mask = self.semantic_matcher.valid_mask
-            raw_hybrid = (w_sem * sem_sims) + (w_tf * tfidf_sims)
-            if valid_mask is not None and len(valid_mask) == len(sem_sims):
-                # Creator missing text falls back to TF-IDF share only without semantic bonus
-                combined = np.where(valid_mask, raw_hybrid, w_tf * tfidf_sims)
-            else:
-                combined = raw_hybrid
+            # compute_similarities already zeros semantic credit for missing text.
+            combined = hybrid_similarity(sem_sims, tfidf_sims, sem_w)
 
         return np.clip(combined, 0.0, 1.0), tfidf_sims, sem_sims, active_mode, sem_w, sem_ok
 

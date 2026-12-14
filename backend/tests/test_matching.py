@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import create_engine
@@ -134,6 +135,7 @@ class MatchingTests(unittest.TestCase):
             sim_db=self.sim_db,
         )
 
+    @patch.dict("os.environ", {"DEALSENSE_SENTENCE_MODEL": "D:/__missing_dealsense_model__"})
     def test_objective_switch_changes_top_creator_and_reports_evidence(self):
         reach_result = self.rank("max_reach")
         cost_result = self.rank("min_cost_per_click")

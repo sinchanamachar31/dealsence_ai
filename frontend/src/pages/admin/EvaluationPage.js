@@ -209,7 +209,8 @@ export default function EvaluationPage() {
       {!loading && result && (
         <>
           <Alert severity="info" sx={{ my: 2 }}>
-            Ground truth is the seeded creator niche matching the promotion category exactly.
+            This heuristic counts exact matches between seeded creator niches and the promotion category.
+            It measures category agreement only. Independent reviewers have not judged these results.
             {` ${result.relevantCount} of ${result.creatorCount} available creators are relevant.`}
             {` Semantic engine: ${result.embeddingEngine}.`}
           </Alert>

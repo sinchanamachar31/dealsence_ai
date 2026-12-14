@@ -150,6 +150,8 @@ def _evaluate_audience(
     p_ctx: Dict[str, Any],
     i_ctx: Dict[str, Any],
     collect_messages: bool,
+    observed_only: bool = False,
+    observed_scores: Optional[Dict[str, float]] = None,
 ) -> Tuple[float, List[str], List[str]]:
     strengths: List[str] = []
     limitations: List[str] = []
@@ -253,6 +255,23 @@ def _evaluate_audience(
     else:
         interest_score = 65.0
 
+    if observed_only:
+        # Live listings can have partial data. Keep the original 20:20:60 ratio
+        # over requested dimensions with direct evidence, without neutral priors.
+        parts = {}
+        if target_age and inf_age and any(label in inf_age for label in age_brackets):
+            parts["age"] = (age_score, 1)
+        if not p_ctx["is_unisex"] and target_gender in norm_gender:
+            parts["gender"] = (gender_score, 1)
+        if target_interests and inf_interests:
+            parts["interests"] = (interest_score, 3)
+        if not parts:
+            raise ValueError("No requested audience data available")
+        if observed_scores is not None:
+            observed_scores.update({key: round(score, 2) for key, (score, _) in parts.items()})
+        score = sum(s*w for s, w in parts.values()) / sum(w for _, w in parts.values())
+        return round(score, 1), strengths, limitations
+
     demographics = (age_score * 0.5) + (gender_score * 0.5)
     final_score = (demographics * 0.40) + (interest_score * 0.60)
     if missing_dims == 1 and final_score > 80.0:
@@ -269,13 +288,16 @@ def match_demographics_and_interests(
     prod_ctx: Optional[Dict[str, Any]] = None,
     inf_ctx: Optional[Dict[str, Any]] = None,
     include_explanations: bool = True,
+    observed_only: bool = False,
+    observed_scores: Optional[Dict[str, float]] = None,
 ) -> Tuple[float, List[str], List[str]]:
     """
     Evaluates audience demographic (age, gender) and target interest alignment.
     """
     p_ctx = prod_ctx if prod_ctx is not None else prepare_product_matching_context(product_profile)
     i_ctx = inf_ctx if inf_ctx is not None else prepare_influencer_matching_context(influencer)
-    return _evaluate_audience(p_ctx, i_ctx, collect_messages=include_explanations)
+    return _evaluate_audience(p_ctx, i_ctx, collect_messages=include_explanations,
+                              observed_only=observed_only, observed_scores=observed_scores)
 
 
 def match_budget_roi(

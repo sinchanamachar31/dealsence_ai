@@ -1,0 +1,413 @@
+{
+  "creator_count": 1200,
+  "environment": {
+    "packages": {
+      "numpy": "2.5.5",
+      "scikit-learn": "1.8.0",
+      "sentence-transformers": "5.4.1",
+      "torch": "2.11.0",
+      "transformers": "5.5.4"
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.12",
+    "threads": "2"
+  },
+  "failures": [
+    [
+      "eval_prod_03",
+      "max_engagement",
+      2056,
+      1856,
+      3,
+      2000,
+      40000
+    ],
+    [
+      "eval_prod_05",
+      "max_engagement",
+      2161,
+      1688,
+      2,
+      10000,
+      18000
+    ],
+    [
+      "eval_prod_06",
+      "max_engagement",
+      2056,
+      2019,
+      2,
+      2000,
+      55000
+    ],
+    [
+      "eval_prod_09",
+      "max_reach",
+      1288,
+      1788,
+      2,
+      210000,
+      22000
+    ],
+    [
+      "eval_prod_11",
+      "max_reach",
+      1625,
+      1084,
+      6,
+      58000,
+      10000
+    ],
+    [
+      "eval_prod_11",
+      "max_engagement",
+      1059,
+      1084,
+      7,
+      8000,
+      10000
+    ],
+    [
+      "eval_prod_13",
+      "max_engagement",
+      1639,
+      1183,
+      2,
+      6500,
+      15000
+    ],
+    [
+      "eval_prod_14",
+      "max_reach",
+      1624,
+      1674,
+      3,
+      162000,
+      60000
+    ],
+    [
+      "eval_prod_14",
+      "max_engagement",
+      1294,
+      2182,
+      3,
+      6000,
+      60000
+    ]
+  ],
+  "grades": {
+    "0": 166,
+    "1": 103,
+    "2": 31
+  },
+  "hashes": {
+    "ai_assisted_relevance_labels.csv": "19ee8d946f72cac2dda720fb48cce71c6be5e4359aa0b86a03a6d42afbaf3fdd",
+    "evaluation_products.json": "7258834fb3fa18a72be9cf8ffd44d2b6c2f46b6f2417bbd5184a833658924de2",
+    "human_relevance_labels.csv": "644fa114d5c9ce64b2fab4eeab488b4a471963251774445f3aa8516c32e96037",
+    "unified_influencers.json": "c9ec183c359635006755a81759e137d5c52d037b809dbbf84da0f798a5bd5cb8"
+  },
+  "latency_ms": {
+    "cached_mean": 2.2242133336840197,
+    "cached_median": 2.143000005162321,
+    "cached_n": 75,
+    "cached_p95": 2.8223999979672953,
+    "cached_semantic_median": 0.2741999924182892,
+    "cached_semantic_p95": 0.4135000053793192,
+    "cold": 5885.230300002149,
+    "cold_semantic": 5883.041599998251
+  },
+  "modes": {
+    "hybrid": 450
+  },
+  "source": "ai_assisted",
+  "summary": {
+    "blend_0.2": {
+      "audience": 59.45193,
+      "mrr": 0.85556,
+      "ndcg": 0.78668,
+      "over": 0.32,
+      "p5": 0.78667,
+      "r10": 0.83964
+    },
+    "blend_0.4": {
+      "audience": 59.45193,
+      "mrr": 0.82222,
+      "ndcg": 0.77732,
+      "over": 0.32,
+      "p5": 0.81333,
+      "r10": 0.83964
+    },
+    "blend_0.5": {
+      "audience": 59.45047,
+      "mrr": 0.78889,
+      "ndcg": 0.76924,
+      "over": 0.32,
+      "p5": 0.81333,
+      "r10": 0.82853
+    },
+    "blend_0.6": {
+      "audience": 59.43713,
+      "mrr": 0.78889,
+      "ndcg": 0.77733,
+      "over": 0.32,
+      "p5": 0.84,
+      "r10": 0.8202
+    },
+    "blend_0.8": {
+      "audience": 59.43713,
+      "mrr": 0.8,
+      "ndcg": 0.77721,
+      "over": 0.32,
+      "p5": 0.84,
+      "r10": 0.8202
+    },
+    "category": {
+      "audience": 59.78373,
+      "mrr": 0.91667,
+      "ndcg": 0.81411,
+      "over": 0.3,
+      "p5": 0.82667,
+      "r10": 0.84548
+    },
+    "hybrid": {
+      "audience": 59.43713,
+      "mrr": 0.78889,
+      "ndcg": 0.77733,
+      "over": 0.32,
+      "p5": 0.84,
+      "r10": 0.8202
+    },
+    "max_engagement": {
+      "audience": 55.35467,
+      "mrr": 0.77778,
+      "ndcg": 0.61367,
+      "over": 0.16,
+      "p5": 0.57333,
+      "r10": 0.61116
+    },
+    "max_engagement/blend_0.0": {
+      "audience": 55.35467,
+      "mrr": 0.70556,
+      "ndcg": 0.5942,
+      "over": 0.16,
+      "p5": 0.57333,
+      "r10": 0.61116
+    },
+    "max_engagement/blend_0.4": {
+      "audience": 55.35467,
+      "mrr": 0.73889,
+      "ndcg": 0.59807,
+      "over": 0.16,
+      "p5": 0.57333,
+      "r10": 0.61116
+    },
+    "max_engagement/blend_0.8": {
+      "audience": 55.35467,
+      "mrr": 0.77778,
+      "ndcg": 0.6139,
+      "over": 0.16,
+      "p5": 0.57333,
+      "r10": 0.61116
+    },
+    "max_engagement/blend_1.0": {
+      "audience": 55.35467,
+      "mrr": 0.81111,
+      "ndcg": 0.62763,
+      "over": 0.16,
+      "p5": 0.58667,
+      "r10": 0.61116
+    },
+    "max_engagement/semantic_0.000": {
+      "audience": 55.51847,
+      "mrr": 0.78333,
+      "ndcg": 0.62063,
+      "over": 0.16,
+      "p5": 0.57333,
+      "r10": 0.61116
+    },
+    "max_engagement/semantic_0.110": {
+      "audience": 55.35467,
+      "mrr": 0.74444,
+      "ndcg": 0.60118,
+      "over": 0.16,
+      "p5": 0.58667,
+      "r10": 0.61116
+    },
+    "max_engagement/semantic_0.150": {
+      "audience": 55.23807,
+      "mrr": 0.77778,
+      "ndcg": 0.60853,
+      "over": 0.16,
+      "p5": 0.58667,
+      "r10": 0.61116
+    },
+    "max_reach": {
+      "audience": 61.10793,
+      "mrr": 0.88889,
+      "ndcg": 0.81642,
+      "over": 0.24667,
+      "p5": 0.85333,
+      "r10": 0.78022
+    },
+    "max_reach/blend_0.0": {
+      "audience": 61.1208,
+      "mrr": 0.88889,
+      "ndcg": 0.81212,
+      "over": 0.24667,
+      "p5": 0.85333,
+      "r10": 0.76879
+    },
+    "max_reach/blend_0.4": {
+      "audience": 61.1032,
+      "mrr": 0.88889,
+      "ndcg": 0.81639,
+      "over": 0.24667,
+      "p5": 0.85333,
+      "r10": 0.78022
+    },
+    "max_reach/blend_0.8": {
+      "audience": 61.10793,
+      "mrr": 0.88889,
+      "ndcg": 0.81876,
+      "over": 0.24667,
+      "p5": 0.85333,
+      "r10": 0.78535
+    },
+    "max_reach/blend_1.0": {
+      "audience": 61.10413,
+      "mrr": 0.88889,
+      "ndcg": 0.82219,
+      "over": 0.24667,
+      "p5": 0.85333,
+      "r10": 0.79368
+    },
+    "max_reach/semantic_0.000": {
+      "audience": 61.13933,
+      "mrr": 0.88889,
+      "ndcg": 0.8111,
+      "over": 0.25333,
+      "p5": 0.84,
+      "r10": 0.76879
+    },
+    "max_reach/semantic_0.460": {
+      "audience": 60.72633,
+      "mrr": 0.96667,
+      "ndcg": 0.87228,
+      "over": 0.24,
+      "p5": 0.85333,
+      "r10": 0.85631
+    },
+    "max_reach/semantic_0.850": {
+      "audience": 59.22193,
+      "mrr": 0.9,
+      "ndcg": 0.87091,
+      "over": 0.25333,
+      "p5": 0.84,
+      "r10": 0.8575
+    },
+    "min_cost_per_click": {
+      "audience": 56.29767,
+      "mrr": 1,
+      "ndcg": 0.77531,
+      "over": 0.02,
+      "p5": 0.81333,
+      "r10": 0.76936
+    },
+    "min_cost_per_click/blend_0.0": {
+      "audience": 56.46913,
+      "mrr": 0.96667,
+      "ndcg": 0.74085,
+      "over": 0.02,
+      "p5": 0.76,
+      "r10": 0.74997
+    },
+    "min_cost_per_click/blend_0.4": {
+      "audience": 56.22573,
+      "mrr": 1,
+      "ndcg": 0.76616,
+      "over": 0.02,
+      "p5": 0.81333,
+      "r10": 0.7633
+    },
+    "min_cost_per_click/blend_0.8": {
+      "audience": 56.29387,
+      "mrr": 1,
+      "ndcg": 0.77998,
+      "over": 0.02,
+      "p5": 0.82667,
+      "r10": 0.7627
+    },
+    "min_cost_per_click/blend_1.0": {
+      "audience": 56.2834,
+      "mrr": 1,
+      "ndcg": 0.78041,
+      "over": 0.02,
+      "p5": 0.86667,
+      "r10": 0.7627
+    },
+    "min_cost_per_click/semantic_0.000": {
+      "audience": 56.8016,
+      "mrr": 0.93333,
+      "ndcg": 0.74198,
+      "over": 0.02,
+      "p5": 0.81333,
+      "r10": 0.73664
+    },
+    "min_cost_per_click/semantic_0.045": {
+      "audience": 56.06907,
+      "mrr": 1,
+      "ndcg": 0.77603,
+      "over": 0.02,
+      "p5": 0.82667,
+      "r10": 0.7627
+    },
+    "min_cost_per_click/semantic_0.060": {
+      "audience": 55.2496,
+      "mrr": 0.96667,
+      "ndcg": 0.76367,
+      "over": 0.02,
+      "p5": 0.84,
+      "r10": 0.74354
+    },
+    "minilm": {
+      "audience": 59.43713,
+      "mrr": 0.8,
+      "ndcg": 0.76841,
+      "over": 0.32,
+      "p5": 0.81333,
+      "r10": 0.8202
+    },
+    "tfidf": {
+      "audience": 60.0606,
+      "mrr": 0.91667,
+      "ndcg": 0.79696,
+      "over": 0.31333,
+      "p5": 0.78667,
+      "r10": 0.83358
+    }
+  },
+  "unique_creators": 268,
+  "weights": {
+    "max_engagement": {
+      "audience_relevance": 0.08,
+      "budget_compatibility": 0.12,
+      "creator_product_compatibility": 0.07,
+      "deal_quality": 0.05,
+      "historical_performance": 0.68
+    },
+    "max_reach": {
+      "audience_relevance": 0.78,
+      "budget_compatibility": 0.02,
+      "creator_product_compatibility": 0.07,
+      "deal_quality": 0.03,
+      "historical_performance": 0.1
+    },
+    "min_cost_per_click": {
+      "audience_relevance": 0.03,
+      "budget_compatibility": 0.9,
+      "creator_product_compatibility": 0.03,
+      "deal_quality": 0.02,
+      "historical_performance": 0.02
+    }
+  }
+}

@@ -3,14 +3,18 @@ import math
 import os
 import re
 from datetime import datetime, timezone
-from importlib import import_module
+from threading import Lock
 from statistics import mean, pstdev
 from typing import Any, Protocol, cast
 
 from sqlalchemy.orm import Session
 
-from backend.models.core_models import CreatorPromotionListing
+from backend.models.core_models import AudienceCommentSignal, CreatorPromotionListing
 from backend.models.sim_models import SimComment, SimContent, SimCreator
+from dealsense.ai_engine.recommendation.audience_matcher import (
+    match_budget_roi, match_demographics_and_interests, match_location,
+    prepare_influencer_matching_context, prepare_product_matching_context,
+)
 
 
 LOGGER = logging.getLogger(__name__)
@@ -38,9 +42,8 @@ OBJECTIVE_WEIGHTS = {
     },
 }
 
-_SENTENCE_MODEL: Any = None
-_SENTENCE_MODEL_ATTEMPTED = False
-_TFIDF_FALLBACK_LOGGED = False
+_LIVE_MATCHER = None
+_LIVE_LOCK = Lock()
 
 
 class CreatorRecord(Protocol):
@@ -112,49 +115,36 @@ def _tfidf_cosine_scores(query: str, documents: list[str]) -> list[float]:
     return scores
 
 
-def _sentence_similarity_scores(query: str, documents: list[str]) -> list[float] | None:
-    global _SENTENCE_MODEL, _SENTENCE_MODEL_ATTEMPTED, _TFIDF_FALLBACK_LOGGED
-
-    if not _SENTENCE_MODEL_ATTEMPTED:
-        _SENTENCE_MODEL_ATTEMPTED = True
-        try:
-            sentence_transformers = import_module("sentence_transformers")
-            model_class = getattr(sentence_transformers, "SentenceTransformer")
-            model_name = os.getenv("DEALSENSE_SENTENCE_MODEL", "all-MiniLM-L6-v2")
-            _SENTENCE_MODEL = model_class(model_name)
-            LOGGER.info("Creator matching semantic engine: sentence-transformers (%s)", model_name)
-        except ImportError:
-            _SENTENCE_MODEL = None
-        except Exception as error:
-            _SENTENCE_MODEL = None
-            LOGGER.warning("Could not load sentence-transformers model; using TF-IDF cosine: %s", error)
-
-    if _SENTENCE_MODEL is None:
-        if not _TFIDF_FALLBACK_LOGGED:
-            LOGGER.warning(
-                "Creator matching semantic engine: local TF-IDF cosine fallback "
-                "(sentence-transformers is unavailable)."
-            )
-            _TFIDF_FALLBACK_LOGGED = True
-        return None
-
+def _compatibility_scores(product, profiles, lexical):
+    """Serialize snapshot updates and queries so scores always follow listing order."""
+    global _LIVE_MATCHER
+    if not profiles:
+        return [], [], None
     try:
-        vectors = _SENTENCE_MODEL.encode(
-            [query, *documents],
-            normalize_embeddings=True,
+        # The backend can still run without the optional ML dependencies.
+        from dealsense.ai_engine.intelligence.semantic_encoder import (
+            DEFAULT_MODEL_NAME, SemanticMatcher, hybrid_similarity,
         )
-        query_vector = vectors[0]
-        return [
-            max(0.0, min(1.0, sum(float(a) * float(b) for a, b in zip(query_vector, vector))))
-            for vector in vectors[1:]
-        ]
-    except Exception as error:
-        LOGGER.warning("Sentence embedding failed; using TF-IDF cosine: %s", error)
-        _SENTENCE_MODEL = None
-        if not _TFIDF_FALLBACK_LOGGED:
-            LOGGER.warning("Creator matching semantic engine: local TF-IDF cosine fallback.")
-            _TFIDF_FALLBACK_LOGGED = True
-        return None
+
+        source = os.getenv("DEALSENSE_SENTENCE_MODEL") or None
+        if source in (DEFAULT_MODEL_NAME, "all-MiniLM-L6-v2"):
+            source = None
+        with _LIVE_LOCK:
+            if _LIVE_MATCHER is None or _LIVE_MATCHER.model_name_or_path != source:
+                _LIVE_MATCHER = SemanticMatcher(model_name_or_path=source, embedding_cache_path=None)
+            matcher = _LIVE_MATCHER
+            if matcher.fit_corpus(profiles, persist_cache=False, reuse_profiles=True):
+                semantic, used = matcher.compute_similarities(product)
+                if used and len(semantic) == len(lexical):
+                    combined = hybrid_similarity(semantic, lexical)
+                    name = os.path.basename(os.path.normpath(source or DEFAULT_MODEL_NAME))
+                    return combined.tolist(), semantic.tolist(), name
+            LOGGER.warning("Using TF-IDF for creator matching (encoder status: %s)", matcher.status)
+    except ImportError as exc:
+        LOGGER.warning("Using TF-IDF because an optional ML dependency is unavailable: %s", exc)
+    except Exception:
+        LOGGER.warning("Semantic scoring unavailable, using TF-IDF", exc_info=True)
+    return lexical, [None] * len(lexical), None
 
 
 def _category_score(category: str, niche: str) -> float:
@@ -265,7 +255,10 @@ def _candidate_data(
     content_ids = [content.id for content in contents]
     creator_by_content_id = {content.id: content.creator_id for content in contents}
     comment_rows = (
-        sim_db.query(SimComment).filter(SimComment.content_id.in_(content_ids)).all()
+        sim_db.query(SimComment)
+        .filter(SimComment.content_id.in_(content_ids))
+        .order_by(SimComment.id)
+        .all()
         if content_ids else []
     )
     comments = cast(list[CommentRecord], comment_rows)
@@ -288,6 +281,87 @@ def _validate_weights(weights: dict[str, float]) -> dict[str, float]:
     return weights
 
 
+def _interest_categories(db, listings):
+    """High-intent categories are demand signals, not disclosed demographics."""
+    categories = {}
+    if listings:
+        rows = db.query(AudienceCommentSignal.sim_creator_id, AudienceCommentSignal.category).filter(
+            AudienceCommentSignal.sim_creator_id.in_([item.sim_creator_id for item in listings]),
+            AudienceCommentSignal.is_high_intent.is_(True),
+        ).distinct()
+        for creator_id, category in rows:
+            if category.strip():
+                categories.setdefault(creator_id, []).append(category.strip())
+    return categories
+
+
+def _audience_fit(ctx, creator, listing, categories, baseline):
+    def field(name):
+        return getattr(creator, name, None) or getattr(listing, name, None)
+
+    interests = field("audience_interests")
+    profile = {
+        "audience_age": field("audience_age"),
+        "audience_gender_distribution": field("audience_gender_distribution"),
+        "audience_interests": interests or categories,
+        "audience_location": field("audience_location"),
+        "estimated_collaboration_price": listing.recommended_fee,
+    }
+    inf = prepare_influencer_matching_context(profile)
+    requested = {
+        "age": bool(ctx["target_age"]), "gender": not ctx["is_unisex"],
+        "interests": bool(ctx["target_interests"]), "location": bool(ctx["target_loc_raw"]),
+    }
+    available = {
+        "age": any(k in (inf["inf_age"] or {}) for k in ctx["age_brackets"]),
+        "gender": ctx["target_gender"] in inf["norm_gender"],
+        "interests": bool(inf["inf_interests"]), "location": bool(inf["inf_loc"]),
+    }
+    used = [key for key in requested if requested[key] and available[key]]
+    missing = [key for key in requested if requested[key] and not available[key]]
+    audience = location = None
+    dimension_scores = {}
+    if any(key != "location" for key in used):
+        audience, _, _ = match_demographics_and_interests(
+            {}, profile, prod_ctx=ctx, inf_ctx=inf, include_explanations=False, observed_only=True,
+            observed_scores=dimension_scores,
+        )
+    if "location" in used:
+        location, _, _ = match_location({}, profile, prod_ctx=ctx, inf_ctx=inf, include_explanations=False)
+        dimension_scores["location"] = location
+    # Fold location into the existing factor using the standalone 25:10 ratio.
+    if audience is not None and location is not None:
+        score = (25 * audience + 10 * location) / 35
+    elif used:
+        score = audience if audience is not None else location
+    else:
+        score = baseline
+    return score, {
+        "mode": "targeted" if used else "category_reach",
+        "used_fields": used, "missing_fields": missing,
+        "dimension_scores": dimension_scores,
+        "interest_source": "profile" if interests else ("high_intent_categories" if categories else None),
+        "demographics_and_interests_score": audience, "location_score": location,
+        "category_reach_score": round(baseline, 2), "score": round(score, 2),
+    }
+
+
+def _budget_fit(ctx, fee):
+    budget = ctx["budget"]
+    if budget == 0:
+        score = 100.0 if fee == 0 else 0.0
+    else:
+        score, *_ = match_budget_roi(
+            {}, {"estimated_collaboration_price": fee, "price_is_estimated": True},
+            prod_ctx=ctx, include_explanations=False,
+        )
+    return {
+        "status": "exact" if fee == budget else ("within" if fee < budget else "over"),
+        "within_budget": fee <= budget, "remaining": budget - fee,
+        "basis": "recommended_fee", "score": score, "budget": budget,
+    }
+
+
 def rank_creators(
     product_name: str,
     category: str,
@@ -298,23 +372,44 @@ def rank_creators(
     core_db: Session,
     sim_db: Session,
     weights: dict[str, float] | None = None,
+    strict_budget: bool = False,
+    target_age_range: str | None = None,
+    target_gender: str | None = None,
+    target_interests: list[str] | None = None,
+    target_location: str | None = None,
 ) -> dict[str, Any]:
     listings, creators, comments_by_creator = _candidate_data(core_db, sim_db)
+    ctx = prepare_product_matching_context({
+        "budget": budget, "target_customer_age": target_age_range,
+        "target_customer_gender": target_gender, "target_customer_interests": target_interests,
+        "target_location": target_location,
+    })
+    if strict_budget:
+        listings = [item for item in listings if 0 <= item.recommended_fee <= budget]
+    categories = _interest_categories(core_db, listings) if target_interests else {}
     selected_weights = _validate_weights(weights) if weights is not None else OBJECTIVE_WEIGHTS[objective]
     product_query = f"{product_name} {category} {description}".strip()
     semantic_documents = []
+    profiles = []
     for listing in listings:
         creator = creators.get(listing.sim_creator_id)
         comment_text = " ".join(
             comment.text for comment in comments_by_creator.get(listing.sim_creator_id, [])
         )
-        semantic_documents.append(
-            f"{listing.niche} {(creator.bio if creator else '')} {comment_text}".strip()
-        )
-    semantic_scores = _sentence_similarity_scores(product_query, semantic_documents)
-    embedding_engine = "sentence-transformers" if semantic_scores is not None else "tfidf_cosine"
-    if semantic_scores is None:
-        semantic_scores = _tfidf_cosine_scores(product_query, semantic_documents)
+        bio = (creator.bio or "") if creator else ""
+        semantic_documents.append(f"{listing.niche} {bio} {comment_text}".strip())
+        profiles.append({
+            "influencer_id": str(listing.sim_creator_id),
+            "content_niche": listing.niche,
+            "bio": bio,
+            "content_text": comment_text,
+        })
+    lexical = _tfidf_cosine_scores(product_query, semantic_documents)
+    compatibility, semantic_scores, model_name = _compatibility_scores(
+        {"product_name": product_name, "product_category": category, "product_description": description},
+        profiles, lexical,
+    )
+    fallback = bool(listings) and model_name is None
 
     follower_counts = [max(0, listing.followers or 0) for listing in listings]
     sorted_followers = sorted(follower_counts)
@@ -330,20 +425,21 @@ def rank_creators(
         lower_followers = sum(value < followers for value in sorted_followers)
         reach_percentile = 100.0 * lower_followers / max(1, len(sorted_followers) - 1)
         category_match = _category_score(category, listing.niche)
+        audience_score, audience_fit = _audience_fit(
+            ctx, creator, listing, categories.get(listing.sim_creator_id, []),
+            0.55 * category_match + 0.45 * reach_percentile,
+        )
+        budget_fit = _budget_fit(ctx, max(0.0, float(listing.recommended_fee)))
         # All factors use 0-100 scores; objective weights alone shape the final match score.
         factors = {
-            "audience_relevance": 0.55 * category_match + 0.45 * reach_percentile,
-            "creator_product_compatibility": 100.0 * semantic_scores[index],
+            "audience_relevance": audience_score,
+            "creator_product_compatibility": 100.0 * compatibility[index],
             "deal_quality": max(0.0, min(100.0, float(listing.promotion_fit_score or 0.0))),
             "historical_performance": max(
                 0.0,
                 min(100.0, float(listing.engagement_rate or 0.0) * 1000.0),
             ),
-            "budget_compatibility": (
-                100.0 if budget <= 0 and listing.recommended_fee <= 0
-                else 0.0 if budget <= 0
-                else max(0.0, 100.0 * (1.0 - float(listing.recommended_fee or 0.0) / budget))
-            ),
+            "budget_compatibility": budget_fit["score"],
         }
         contribution_rows = [
             {
@@ -366,6 +462,8 @@ def rank_creators(
             comments,
             z_score,
         )
+        for field in audience_fit["missing_fields"]:
+            missing_evidence.append(f"No audience {field} data for the requested target.")
         strongest_factors = sorted(
             contribution_rows,
             key=lambda row: row["contribution"],
@@ -375,8 +473,8 @@ def rank_creators(
             f"Ranked for {objective.replace('_', ' ')}: strongest weighted support came from "
             f"{strongest_factors[0]['factor'].replace('_', ' ')} and "
             f"{strongest_factors[1]['factor'].replace('_', ' ')}. "
-            f"Category fit is {category_match:.0f}/100; estimated fee is "
-            f"{float(listing.recommended_fee or 0.0):.0f} against a budget of {budget:.0f}."
+            f"Audience relevance is {audience_score:.2f}/100 using "
+            f"{', '.join(audience_fit['used_fields']) or 'category and reach'}."
         )
         results.append(
             {
@@ -388,6 +486,11 @@ def rank_creators(
                 "engagement_rate": engagement,
                 "recommended_fee": float(listing.recommended_fee or 0.0),
                 "match_score": round(match_score, 2),
+                "semantic_similarity": semantic_scores[index],
+                "tfidf_similarity": lexical[index],
+                "compatibility_similarity": compatibility[index],
+                "audience_fit": audience_fit,
+                "budget_fit": budget_fit,
                 "breakdown": contribution_rows,
                 "explanation": explanation,
                 "missing_evidence": missing_evidence,
@@ -404,7 +507,10 @@ def rank_creators(
     return {
         "objective": objective,
         "weights": selected_weights,
-        "embedding_engine": embedding_engine,
+        "embedding_engine": "sentence-transformers" if model_name else "tfidf_cosine",
+        "matching_mode": "hybrid" if model_name else ("tfidf_fallback" if fallback else "no_candidates"),
+        "model_name": model_name,
+        "fallback_used": fallback,
         "results": results[:top_k],
     }
 

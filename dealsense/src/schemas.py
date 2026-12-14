@@ -7,24 +7,24 @@ from pydantic import BaseModel, Field
 # ---------------------------------------------------------------------------
 
 class ProductInput(BaseModel):
-    product_name: str = Field(..., example="Noise Pulse 2 Smartwatch")
-    product_category: str = Field(..., example="Technology & Gadgets")
+    product_name: str = Field(..., json_schema_extra={"example": "Noise Pulse 2 Smartwatch"})
+    product_category: str = Field(..., json_schema_extra={"example": "Technology & Gadgets"})
     product_description: str = Field(
         ...,
-        example="Sleek fitness tracking smartwatch with Bluetooth calling, 1.85-inch display, 100 sports modes, and 10-day battery life."
+        json_schema_extra={"example": "Sleek fitness tracking smartwatch with Bluetooth calling, 1.85-inch display, 100 sports modes, and 10-day battery life."}
     )
-    brand_name: str = Field(..., example="Noise")
-    target_customer_age: Optional[str] = Field("18-34", example="18-34")
-    target_customer_gender: Optional[str] = Field("all", example="all")
+    brand_name: str = Field(..., json_schema_extra={"example": "Noise"})
+    target_customer_age: Optional[str] = Field("18-34", json_schema_extra={"example": "18-34"})
+    target_customer_gender: Optional[str] = Field("all", json_schema_extra={"example": "all"})
     target_customer_interests: List[str] = Field(
         default_factory=list,
-        example=["smartwatch", "fitness", "wearables", "tech gadgets", "bluetooth calling"]
+        json_schema_extra={"example": ["smartwatch", "fitness", "wearables", "tech gadgets", "bluetooth calling"]}
     )
-    target_location: Optional[str] = Field("India", example="India")
-    marketing_budget: Optional[float] = Field(50000.0, example=50000.0)
-    preferred_influencer_type: Optional[str] = Field("micro", example="micro")
-    campaign_objective: Optional[str] = Field("Brand Awareness", example="Brand Awareness")
-    campaign_goal: Optional[str] = Field(None, example="Product Launch")
+    target_location: Optional[str] = Field("India", json_schema_extra={"example": "India"})
+    marketing_budget: Optional[float] = Field(50000.0, json_schema_extra={"example": 50000.0})
+    preferred_influencer_type: Optional[str] = Field("micro", json_schema_extra={"example": "micro"})
+    campaign_objective: Optional[str] = Field("Brand Awareness", json_schema_extra={"example": "Brand Awareness"})
+    campaign_goal: Optional[str] = Field(None, json_schema_extra={"example": "Product Launch"})
 
 
 class ProductAnalysisResponse(BaseModel):

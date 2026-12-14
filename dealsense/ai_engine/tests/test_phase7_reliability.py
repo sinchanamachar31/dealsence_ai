@@ -64,7 +64,8 @@ class TestPhase7ReliabilityAndGovernance(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             report_file = os.path.join(tmp, "report.json")
             res = train_score_predictor(
-                dataset_path=r"d:\dealsense\ai_engine\datasets\processed\unified_influencers.json",
+                dataset_path=os.path.join(os.path.dirname(__file__), "..", "datasets",
+                                          "processed", "unified_influencers.json"),
                 artifacts_dir=tmp,
                 report_path=report_file,
             )

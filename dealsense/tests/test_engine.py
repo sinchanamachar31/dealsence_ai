@@ -1,4 +1,5 @@
 import unittest
+import tempfile
 import os
 import sys
 
@@ -21,9 +22,10 @@ from src.trust_radar import evaluate_trust_radar
 class TestDealSenseEngine(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        tmp = cls.enterClassContext(tempfile.TemporaryDirectory())
         cls.engine = RecommendationEngine(
             dataset_path="data/processed/unified_influencers.json",
-            nlp_model_path="models/artifacts/nlp_vectorizer.joblib"
+            nlp_model_path=os.path.join(tmp, "nlp_vectorizer.joblib")
         )
 
     def test_text_cleaning_and_keywords(self):
