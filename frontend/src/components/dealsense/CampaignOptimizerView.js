@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { optimizeCampaign } from '../../api';
+import { Avatar } from '../../community/media';
 import ProductBriefForm from './ProductBriefForm';
 import {
   formatCompactCount,
@@ -8,12 +9,14 @@ import {
   formatScore,
   getDataOriginMeta,
   getRiskTone,
+  resolveAiCreatorAvatar,
   toProductPayload,
 } from './dsFormatters';
 
 const TIER_OPTIONS = ['nano', 'micro', 'macro', 'mega'];
 
 function CampaignOptimizerView({
+  creators = [],
   brief,
   onBriefChange,
   onOpenProfile,
@@ -407,6 +410,7 @@ function CampaignOptimizerView({
                 });
                 const trust = alloc.trust_risk || {};
                 const riskTone = getRiskTone(trust.risk_level);
+                const avatarCreator = origin.tone === 'simulated' ? resolveAiCreatorAvatar(creators, alloc) : null;
 
                 return (
                   <article className="ds-card" key={alloc.influencer_id || alloc.instagram_handle}>
@@ -414,6 +418,7 @@ function CampaignOptimizerView({
                       <div>
                         <div className="ds-creator-title">
                           <span className="ds-rank-pill">#{idx + 1}</span>
+                          {avatarCreator?.avatar_url && <Avatar creator={avatarCreator} size={34} />}
                           <h3>{alloc.instagram_handle}</h3>
                           {alloc.name && <span className="ds-muted">({alloc.name})</span>}
                           <span className={`ds-badge ds-badge--${origin.tone}`}>{origin.label}</span>

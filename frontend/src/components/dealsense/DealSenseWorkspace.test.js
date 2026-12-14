@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../../App';
+import { resolveAiCreatorAvatar } from './dsFormatters';
 
 const MOCK_CREATORS = [
   {
@@ -10,7 +11,7 @@ const MOCK_CREATORS = [
     follower_count: 42000,
     engagement_rate: 4.1,
     is_demo_creator: true,
-    avatar_url: '',
+    avatar_url: '/static/media/avatars/creator_2_kiara_in_daylight.jpg',
     bio: 'Skincare routines',
   },
   {
@@ -330,6 +331,10 @@ test('preserves existing Instagram navigation and integrates all 5 DealSense AI 
   expect(screen.getByText('Discovery only.')).toBeInTheDocument();
   expect(screen.getByText('SIMULATED INSTAGRAM')).toBeInTheDocument();
   expect(screen.getByText('SYNTHETIC')).toBeInTheDocument();
+  const simulated = screen.getByText('SIMULATED INSTAGRAM').closest('article');
+  const synthetic = screen.getByText('SYNTHETIC').closest('article');
+  expect(simulated.querySelector('img')).toHaveAttribute('src', expect.stringContaining('/avatars/creator_2_kiara_in_daylight.jpg'));
+  expect(synthetic.querySelector('img')).toBeNull();
 
   // 2. Performance Intelligence (with N/A for excluded consistency & missing ROI)
   fireEvent.click(screen.getByRole('tab', { name: /2\. Performance Intelligence/i }));
@@ -453,4 +458,11 @@ test('recommendations support source filters, niche filter, search, pagination, 
   });
   fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
   expect(await screen.findByText('#21')).toBeInTheDocument();
+});
+
+test('uses the stable creator ID ahead of a conflicting handle for portraits', () => {
+  const roster = [MOCK_CREATORS[1], MOCK_CREATORS[0]];
+  expect(resolveAiCreatorAvatar(roster, { influencer_id: 'ig_sim_2', instagram_handle: 'vihaan.oneport' })).toBe(MOCK_CREATORS[0]);
+  expect(resolveAiCreatorAvatar(roster, { influencer_id: 'ig_sim_99', instagram_handle: 'vihaan.oneport' })).toBeNull();
+  expect(resolveAiCreatorAvatar(roster, { handle: 'KIARA.IN.DAYLIGHT' })).toBe(MOCK_CREATORS[0]);
 });

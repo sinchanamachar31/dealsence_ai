@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { compareCreators } from '../../api';
+import { Avatar } from '../../community/media';
 import ProductBriefForm from './ProductBriefForm';
 import {
   creatorReference,
@@ -7,6 +8,7 @@ import {
   formatScore,
   getDataOriginMeta,
   getRiskTone,
+  resolveAiCreatorAvatar,
   toProductPayload,
 } from './dsFormatters';
 
@@ -205,12 +207,16 @@ function CreatorComparisonView({
               ].map(([slotLabel, inf]) => {
                 const riskTone = getRiskTone(inf.trust_risk_level);
                 const origin = inf.candidate_source || inf.data_source_type ? getDataOriginMeta(inf) : null;
+                const avatarCreator = origin?.tone === 'simulated' ? resolveAiCreatorAvatar(creators, inf) : null;
                 return (
                   <div className="ds-kpi" key={slotLabel} style={{ padding: 18 }}>
                     <div className="ds-creator-header">
                       <div>
                         <span>{slotLabel}</span>
-                        <strong style={{ fontSize: 19 }}>{inf.handle}</strong>
+                        <div className="ds-creator-title" style={{ marginTop: 4 }}>
+                          {avatarCreator?.avatar_url && <Avatar creator={avatarCreator} size={34} />}
+                          <strong style={{ fontSize: 19, marginTop: 0 }}>{inf.handle}</strong>
+                        </div>
                         <div className="ds-tags" style={{ marginTop: 8 }}>
                           {origin && (
                             <span className={`ds-badge ds-badge--${origin.tone}`}>

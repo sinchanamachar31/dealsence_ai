@@ -140,6 +140,7 @@ function DealSenseWorkspace({
 
       {activeSubTab === 'recommendations' && (
         <RecommendationsView
+          creators={creators}
           brief={brief}
           onBriefChange={setBrief}
           onOpenProfile={onOpenProfile}
@@ -185,6 +186,7 @@ function DealSenseWorkspace({
 
       {activeSubTab === 'optimizer' && (
         <CampaignOptimizerView
+          creators={creators}
           brief={brief}
           onBriefChange={setBrief}
           onOpenProfile={onOpenProfile}

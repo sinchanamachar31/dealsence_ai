@@ -1,0 +1,822 @@
+{
+  "version": "DS-02D-Lite.2",
+  "source_package": "DealSense_Media.zip",
+  "flagship_avatar_count": 5,
+  "community_avatar_count": 95,
+  "content_override_count": 1,
+  "creator_avatars": {
+    "1": {
+      "creator_id": 1,
+      "handle": "@mayaspoonful",
+      "tier": "flagship",
+      "avatar_url": "/static/media/avatars/creator_1_mayaspoonful.jpg",
+      "asset_filename": "creator_1_mayaspoonful.jpg",
+      "sha256": "0d2b0b2e7cc0f6e79a87a60513476e4c2f67d572f5274c372331af980db0f174"
+    },
+    "2": {
+      "creator_id": 2,
+      "handle": "@kiara.in.daylight",
+      "tier": "flagship",
+      "avatar_url": "/static/media/avatars/creator_2_kiara_in_daylight.jpg",
+      "asset_filename": "creator_2_kiara_in_daylight.jpg",
+      "sha256": "a21cf0540d7ede9c63d46bbb8921dbe19780dec415bf67f15aded244adaa7cb4"
+    },
+    "3": {
+      "creator_id": 3,
+      "handle": "@rey.roomtorep",
+      "tier": "flagship",
+      "avatar_url": "/static/media/avatars/creator_3_rey_roomtorep.jpg",
+      "asset_filename": "creator_3_rey_roomtorep.jpg",
+      "sha256": "aad28cbc4288370b58c7dab67101e340cc27fc24dab3601444cf5a69eb4c21a9"
+    },
+    "4": {
+      "creator_id": 4,
+      "handle": "@vihaan.oneport",
+      "tier": "flagship",
+      "avatar_url": "/static/media/avatars/creator_4_vihaan_oneport.jpg",
+      "asset_filename": "creator_4_vihaan_oneport.jpg",
+      "sha256": "792aadfbf17d93ddb19ef673f05e07426bb22399c4e0e43075d815b7a6ac4bc3"
+    },
+    "5": {
+      "creator_id": 5,
+      "handle": "@ishani.keeps",
+      "tier": "flagship",
+      "avatar_url": "/static/media/avatars/creator_5_ishani_keeps.jpg",
+      "asset_filename": "creator_5_ishani_keeps.jpg",
+      "sha256": "c2d5185700d3b0d51c4cfe699ab7be6cd86b547138a3820951017d219e140d09"
+    },
+    "6": {
+      "creator_id": 6,
+      "handle": "@ritvikt",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "7": {
+      "creator_id": 7,
+      "handle": "@afsana.tosses",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "8": {
+      "creator_id": 8,
+      "handle": "@tangwithvani",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "9": {
+      "creator_id": 9,
+      "handle": "@tapan_bedi",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "10": {
+      "creator_id": 10,
+      "handle": "@omkar.portions",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "11": {
+      "creator_id": 11,
+      "handle": "@devanshib",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "12": {
+      "creator_id": 12,
+      "handle": "@nirmala.p",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "13": {
+      "creator_id": 13,
+      "handle": "@abirlakhani",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "14": {
+      "creator_id": 14,
+      "handle": "@parth.pantryshelf",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "15": {
+      "creator_id": 15,
+      "handle": "@mitali.stirs",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "16": {
+      "creator_id": 16,
+      "handle": "@bharat.borkar",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "17": {
+      "creator_id": 17,
+      "handle": "@rukmi17",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "18": {
+      "creator_id": 18,
+      "handle": "@pranesh.bowlfirst",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "19": {
+      "creator_id": 19,
+      "handle": "@nayantarap",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "20": {
+      "creator_id": 20,
+      "handle": "@kumud.kamat",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "21": {
+      "creator_id": 21,
+      "handle": "@zehraspoon",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "22": {
+      "creator_id": 22,
+      "handle": "@jatinpacks",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "23": {
+      "creator_id": 23,
+      "handle": "@abeer_naidu",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "24": {
+      "creator_id": 24,
+      "handle": "@suhasini.pan",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "25": {
+      "creator_id": 25,
+      "handle": "@ahanluthra",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "26": {
+      "creator_id": 26,
+      "handle": "@yuvan.layers",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "27": {
+      "creator_id": 27,
+      "handle": "@lopainlight",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "28": {
+      "creator_id": 28,
+      "handle": "@fiza.c",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "29": {
+      "creator_id": 29,
+      "handle": "@aviraj.am",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "30": {
+      "creator_id": 30,
+      "handle": "@namansahni",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "31": {
+      "creator_id": 31,
+      "handle": "@tuhina.swatches",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "32": {
+      "creator_id": 32,
+      "handle": "@ahalya_r",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "33": {
+      "creator_id": 33,
+      "handle": "@harit.reads",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "34": {
+      "creator_id": 34,
+      "handle": "@sidbawa",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "35": {
+      "creator_id": 35,
+      "handle": "@krupa.window",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "36": {
+      "creator_id": 36,
+      "handle": "@vivek.raut",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "37": {
+      "creator_id": 37,
+      "handle": "@nivedita.sinkside",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "38": {
+      "creator_id": 38,
+      "handle": "@arulselvan",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "39": {
+      "creator_id": 39,
+      "handle": "@sargamc",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "40": {
+      "creator_id": 40,
+      "handle": "@rimjhim.rinse",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "41": {
+      "creator_id": 41,
+      "handle": "@esha.afterwash",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "42": {
+      "creator_id": 42,
+      "handle": "@nirbhay.g",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "43": {
+      "creator_id": 43,
+      "handle": "@hiralpanchal",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "44": {
+      "creator_id": 44,
+      "handle": "@samaira.rep",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "45": {
+      "creator_id": 45,
+      "handle": "@darsh.matroll",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "46": {
+      "creator_id": 46,
+      "handle": "@uday.h",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "47": {
+      "creator_id": 47,
+      "handle": "@sajani.beforeafter",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "48": {
+      "creator_id": 48,
+      "handle": "@alka.khetan",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "49": {
+      "creator_id": 49,
+      "handle": "@nishant.tucksaway",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "50": {
+      "creator_id": 50,
+      "handle": "@raghavendra.m",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "51": {
+      "creator_id": 51,
+      "handle": "@avnishelar",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "52": {
+      "creator_id": 52,
+      "handle": "@oviya.slowstart",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "53": {
+      "creator_id": 53,
+      "handle": "@keshavwagle",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "54": {
+      "creator_id": 54,
+      "handle": "@prithvi.pull",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "55": {
+      "creator_id": 55,
+      "handle": "@charu.c",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "56": {
+      "creator_id": 56,
+      "handle": "@nalin.downshift",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "57": {
+      "creator_id": 57,
+      "handle": "@chhavi_m",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "58": {
+      "creator_id": 58,
+      "handle": "@anikchatterji",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "59": {
+      "creator_id": 59,
+      "handle": "@nalini.formcheck",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "60": {
+      "creator_id": 60,
+      "handle": "@ranjanagiri",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "61": {
+      "creator_id": 61,
+      "handle": "@disha.grip",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "62": {
+      "creator_id": 62,
+      "handle": "@anmol.k9",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "63": {
+      "creator_id": 63,
+      "handle": "@meenal.blocks",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "64": {
+      "creator_id": 64,
+      "handle": "@sonalbakshi",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "65": {
+      "creator_id": 65,
+      "handle": "@arvind.routes",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "66": {
+      "creator_id": 66,
+      "handle": "@sohan.lampcheck",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "67": {
+      "creator_id": 67,
+      "handle": "@yaminik",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "68": {
+      "creator_id": 68,
+      "handle": "@saba.onewindow",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "69": {
+      "creator_id": 69,
+      "handle": "@aarohant",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "70": {
+      "creator_id": 70,
+      "handle": "@viraj.underdesk",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "71": {
+      "creator_id": 71,
+      "handle": "@ipsita.exports",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "72": {
+      "creator_id": 72,
+      "handle": "@yutika.nene",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "73": {
+      "creator_id": 73,
+      "handle": "@rudra.tap",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "74": {
+      "creator_id": 74,
+      "handle": "@kunalbhasin",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "75": {
+      "creator_id": 75,
+      "handle": "@srishti.folds",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "76": {
+      "creator_id": 76,
+      "handle": "@paavan.unplugs",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "77": {
+      "creator_id": 77,
+      "handle": "@mrunala",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "78": {
+      "creator_id": 78,
+      "handle": "@sarthak.plugged",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "79": {
+      "creator_id": 79,
+      "handle": "@debjani.quiets",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "80": {
+      "creator_id": 80,
+      "handle": "@rachitakapadia",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "81": {
+      "creator_id": 81,
+      "handle": "@madhura.ports",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "82": {
+      "creator_id": 82,
+      "handle": "@eshankohli",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "83": {
+      "creator_id": 83,
+      "handle": "@gargi.makesroom",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "84": {
+      "creator_id": 84,
+      "handle": "@tishya.d",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "85": {
+      "creator_id": 85,
+      "handle": "@vikrambyhand",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "86": {
+      "creator_id": 86,
+      "handle": "@siddhesh.korde",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "87": {
+      "creator_id": 87,
+      "handle": "@roshni.clay",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "88": {
+      "creator_id": 88,
+      "handle": "@nusratmir",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "89": {
+      "creator_id": 89,
+      "handle": "@aaryan.reuses",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "90": {
+      "creator_id": 90,
+      "handle": "@daksh.cornerlight",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    },
+    "91": {
+      "creator_id": 91,
+      "handle": "@mridula.b",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_06.jpg",
+      "asset_filename": "community_06.jpg",
+      "sha256": "7b4d22b71ee142140d0b06684f3fc1582981ca373148d32c3aa1b88711d0546d"
+    },
+    "92": {
+      "creator_id": 92,
+      "handle": "@anu.katre",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_07.jpg",
+      "asset_filename": "community_07.jpg",
+      "sha256": "7add59d5db6742cb12aa0169d3658d244aa0d0cbb81ed909c8c64f761b93f597"
+    },
+    "93": {
+      "creator_id": 93,
+      "handle": "@akhileshs",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_08.jpg",
+      "asset_filename": "community_08.jpg",
+      "sha256": "af6e79da8dc22baec0297e89cee07d777f8e1c4a2c6ef6f9ad514d0f3745da14"
+    },
+    "94": {
+      "creator_id": 94,
+      "handle": "@kartik.movesvases",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_09.jpg",
+      "asset_filename": "community_09.jpg",
+      "sha256": "c51e83041eea2b521a2491915a099279d8550ea2cb8aeede2577beaf2cb1ba68"
+    },
+    "95": {
+      "creator_id": 95,
+      "handle": "@aparna.glaze",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_10.jpg",
+      "asset_filename": "community_10.jpg",
+      "sha256": "5cdb0557dacd2a5dcbda77c530baa776a1d7f57977c7a746cc22caa2a3d78e70"
+    },
+    "96": {
+      "creator_id": 96,
+      "handle": "@chinmaypai",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_01.jpg",
+      "asset_filename": "community_01.jpg",
+      "sha256": "5412f84b5d03a3ff1965f95f1cb2628c9f2f39100b0c500308e63be54bc510d6"
+    },
+    "97": {
+      "creator_id": 97,
+      "handle": "@lavanya.k",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_02.jpg",
+      "asset_filename": "community_02.jpg",
+      "sha256": "9dad82a568307e901633b906462f15db98580c1906f8f641ad1f44f4738ed803"
+    },
+    "98": {
+      "creator_id": 98,
+      "handle": "@sanchit.cares",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_03.jpg",
+      "asset_filename": "community_03.jpg",
+      "sha256": "523c4fa0e08df94dee6d46eadd14b299bad078c7140605aee8e2355cab0d76af"
+    },
+    "99": {
+      "creator_id": 99,
+      "handle": "@binalmodak",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_04.jpg",
+      "asset_filename": "community_04.jpg",
+      "sha256": "1b1897d2f6c3ec15b75debfda673610b719499368282e32581c80c70990ffc89"
+    },
+    "100": {
+      "creator_id": 100,
+      "handle": "@shalmali.shelf",
+      "tier": "community_shared",
+      "avatar_url": "/static/media/avatars/community_05.jpg",
+      "asset_filename": "community_05.jpg",
+      "sha256": "9809a5c87c939e7346a21a90ef9b42e6a8b12cc458d8897112edb6e2e4e79b38"
+    }
+  },
+  "content_overrides": {
+    "24": {
+      "content_id": 24,
+      "creator_id": 3,
+      "content_slug": "fitness_demo_04_warmup_checklist",
+      "media_type": "post",
+      "original_thumbnail_path": "/static/media/thumbnails/fitness_demo_04_warmup_checklist.jpg",
+      "thumbnail_path": "/static/media/versions/ds02d_lite/content_24_fitness_warmup.jpg",
+      "video_path": null,
+      "sha256": "f624bcd6a4e6296e5bfa3e0d3128efe0990305817c881c1d84ad5c3c022bd4d9",
+      "reason": "DS-02D-Lite replacement for physically implausible weights in original ID 24 while preserving shared original thumbnail for community creators."
+    }
+  }
+}

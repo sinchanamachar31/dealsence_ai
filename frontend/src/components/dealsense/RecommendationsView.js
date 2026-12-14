@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCreatorRecommendations } from '../../api';
+import { Avatar } from '../../community/media';
 import ProductBriefForm from './ProductBriefForm';
 import {
   formatCompactCount,
@@ -8,6 +9,7 @@ import {
   formatScore,
   getDataOriginMeta,
   getRiskTone,
+  resolveAiCreatorAvatar,
   toProductPayload,
 } from './dsFormatters';
 
@@ -18,6 +20,7 @@ const SOURCE_FILTER_OPTIONS = [
 ];
 
 function RecommendationsView({
+  creators = [],
   brief,
   onBriefChange,
   onOpenProfile,
@@ -514,6 +517,7 @@ function RecommendationsView({
                 const isExpanded = Boolean(expandedAutopsy[rec.influencer_id]);
                 const displayRank = rec.rank || (currentPage - 1) * currentPageSize + idx + 1;
                 const audienceLocation = rec.audience_information?.location || 'N/A';
+                const avatarCreator = origin.tone === 'simulated' ? resolveAiCreatorAvatar(creators, rec) : null;
 
                 return (
                   <article className="ds-card" key={rec.influencer_id || rec.instagram_handle}>
@@ -521,6 +525,7 @@ function RecommendationsView({
                       <div>
                         <div className="ds-creator-title">
                           <span className="ds-rank-pill">#{displayRank}</span>
+                          {avatarCreator?.avatar_url && <Avatar creator={avatarCreator} size={34} />}
                           <h3>{rec.instagram_handle}</h3>
                           {rec.name && <span className="ds-muted">({rec.name})</span>}
                           <span className={`ds-badge ds-badge--${origin.tone}`}>{origin.label}</span>

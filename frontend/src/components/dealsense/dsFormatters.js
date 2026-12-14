@@ -153,3 +153,26 @@ export function getRiskTone(riskLevel = '') {
 export function creatorReference(creator) {
   return creator?.id != null ? 'ig_sim_' + creator.id : (creator?.handle || '');
 }
+
+export function resolveAiCreatorAvatar(creators = [], item = null) {
+  if (!item || typeof item !== 'object') return null;
+  const normalizeHandle = (handle) => String(handle || '').trim().replace(/^@/, '').toLowerCase();
+  const rawHandle = normalizeHandle(item.instagram_handle || item.handle);
+  const simulatedId = /^ig_sim_(\d+)$/.exec(String(item.influencer_id || ''))?.[1];
+  const stableId = item.external_creator_id ?? simulatedId;
+  const matched = creators.find((creator) => {
+    if (!creator || creator.is_active === false) return false;
+    if (stableId != null) return String(creator.id) === String(stableId);
+    return Boolean(rawHandle && normalizeHandle(creator.handle) === rawHandle);
+  });
+  if (matched) return matched;
+  if (item.avatar_url) {
+    return {
+      id: stableId ?? item.influencer_id,
+      handle: item.instagram_handle || item.handle || '',
+      display_name: item.name || item.display_name || item.instagram_handle || item.handle || '',
+      avatar_url: item.avatar_url,
+    };
+  }
+  return null;
+}

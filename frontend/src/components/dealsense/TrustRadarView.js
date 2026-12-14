@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { fetchCreatorTrustAnalysis } from '../../api';
+import { Avatar } from '../../community/media';
 import {
   creatorReference,
   formatCompactCount,
@@ -7,6 +8,7 @@ import {
   formatScore,
   getDataOriginMeta,
   getRiskTone,
+  resolveAiCreatorAvatar,
 } from './dsFormatters';
 
 function TrustRadarView({
@@ -76,6 +78,7 @@ function TrustRadarView({
   const breakdown = audQuality?.signal_breakdown || {};
   const origin = creator ? getDataOriginMeta(creator) : null;
   const riskTone = radar ? getRiskTone(radar.risk_level) : 'neutral';
+  const avatarCreator = origin?.tone === 'simulated' ? resolveAiCreatorAvatar(creators, creator) : null;
 
   return (
     <div className="ds-list">
@@ -151,6 +154,7 @@ function TrustRadarView({
             <div className="ds-creator-header">
               <div>
                 <div className="ds-creator-title">
+                  {avatarCreator?.avatar_url && <Avatar creator={avatarCreator} size={34} />}
                   <h3>{creator.instagram_handle || handleOrId}</h3>
                   {creator.name && <span className="ds-muted">({creator.name})</span>}
                   {origin && <span className={`ds-badge ds-badge--${origin.tone}`}>{origin.label}</span>}

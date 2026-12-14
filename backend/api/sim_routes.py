@@ -7,6 +7,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func, or_, text
 
+from backend.database.creator_media_ds02d import (
+    resolve_content_media_paths,
+    resolve_creator_avatar_url,
+)
 from backend.database.sim_db import get_sim_db as get_db
 from backend.models.sim_models import (
     SimComment,
@@ -39,14 +43,21 @@ def _comment_payload(comment):
 
 
 def _content_payload(content, include_creator=False):
+    creator_active = bool(content.creator.is_active) if content.creator else True
+    thumbnail_path, video_path = resolve_content_media_paths(
+        content.id,
+        content.thumbnail_path,
+        content.video_path,
+        is_active=creator_active,
+    )
     payload = {
         "id": content.id,
         "creator_id": content.creator_id,
         "content_slug": content.content_slug,
         "media_type": content.media_type,
         "category": content.category,
-        "thumbnail_path": content.thumbnail_path,
-        "video_path": content.video_path,
+        "thumbnail_path": thumbnail_path,
+        "video_path": video_path,
         "caption": content.caption,
         "views": content.views,
         "likes": content.likes,
@@ -60,7 +71,11 @@ def _content_payload(content, include_creator=False):
             "handle": content.creator.handle,
             "display_name": content.creator.display_name,
             "niche": content.creator.niche,
-            "avatar_url": content.creator.avatar_url,
+            "avatar_url": resolve_creator_avatar_url(
+                content.creator.id,
+                content.creator.avatar_url,
+                is_active=bool(content.creator.is_active),
+            ),
             "is_demo_creator": content.creator.is_demo_creator,
             "is_active": content.creator.is_active,
             "spotlight_order": content.creator.spotlight_order,
@@ -77,7 +92,11 @@ def _creator_payload(creator, include_contents=False):
         "niche": creator.niche,
         "platform": creator.platform,
         "bio": creator.bio,
-        "avatar_url": creator.avatar_url,
+        "avatar_url": resolve_creator_avatar_url(
+            creator.id,
+            creator.avatar_url,
+            is_active=bool(creator.is_active),
+        ),
         "follower_count": creator.follower_count,
         "engagement_rate": creator.engagement_rate,
         "is_demo_creator": creator.is_demo_creator,

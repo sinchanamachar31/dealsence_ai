@@ -3,6 +3,7 @@ import {
   fetchCreatorPerformanceIntelligence,
   fetchPerformanceIntelligencePool,
 } from '../../api';
+import { Avatar } from '../../community/media';
 import ProductBriefForm from './ProductBriefForm';
 import {
   creatorReference,
@@ -11,10 +12,12 @@ import {
   formatNumber,
   formatScore,
   getDataOriginMeta,
+  resolveAiCreatorAvatar,
   toProductPayload,
 } from './dsFormatters';
 
 function PerformanceDetailCard({
+  creators = [],
   item,
   onOpenProfile,
   onInspectTrust,
@@ -34,6 +37,7 @@ function PerformanceDetailCard({
   const dq = metrics.confidence_and_data_quality || {};
   const trustCtx = item.trust_radar_context || {};
   const excluded = item.excluded_components || {};
+  const avatarCreator = origin.tone === 'simulated' ? resolveAiCreatorAvatar(creators, item) : null;
 
   const componentRows = [
     ['Historical Engagement', comp.historical_engagement_score, 'historical_engagement'],
@@ -50,6 +54,7 @@ function PerformanceDetailCard({
         <div>
           <div className="ds-creator-title">
             {item.rank != null && <span className="ds-rank-pill">#{item.rank}</span>}
+            {avatarCreator?.avatar_url && <Avatar creator={avatarCreator} size={34} />}
             <h3>{item.instagram_handle || item.influencer_id}</h3>
             {item.name && <span className="ds-muted">({item.name})</span>}
             <span className={`ds-badge ds-badge--${origin.tone}`}>{origin.label}</span>
@@ -508,6 +513,7 @@ function PerformanceIntelligenceView({
 
       {singleResult && (
         <PerformanceDetailCard
+          creators={creators}
           item={singleResult}
           onOpenProfile={onOpenProfile}
           onInspectTrust={onInspectTrust}
@@ -544,6 +550,7 @@ function PerformanceIntelligenceView({
           {(poolResult.results || []).map((entry) => (
             <PerformanceDetailCard
               key={entry.influencer_id || entry.instagram_handle}
+              creators={creators}
               item={entry}
               onOpenProfile={onOpenProfile}
               onInspectTrust={onInspectTrust}
