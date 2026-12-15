@@ -1,3 +1,4 @@
+import Lens from '../Lens';
 import React, { useEffect, useState } from 'react';
 import {
   fetchCreatorPerformanceIntelligence,
@@ -50,7 +51,8 @@ function PerformanceDetailCard({
 
   return (
     <article className="ds-card">
-      <div className="ds-creator-header">
+      <Lens title="Performance profile" kind="radar" data={componentRows.map(([label,score,key])=>({label:label.split(" ")[0],score,note:label+" · weight "+(item.weights_used?.[key] ?? "unavailable")}))} series={{score:"Model score / 100"}}/>
+        <div className="ds-creator-header">
         <div>
           <div className="ds-creator-title">
             {item.rank != null && <span className="ds-rank-pill">#{item.rank}</span>}

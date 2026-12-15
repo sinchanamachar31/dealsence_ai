@@ -114,7 +114,7 @@ export function fetchActiveCreatorCount() {
 }
 
 export function fetchCreators(search = '', signal) {
-  const params = new URLSearchParams({ limit: '120' });
+  const params = new URLSearchParams({ limit: '120', include_inactive: 'true' });
   if (typeof search === 'string' && search.trim()) {
     params.set('search', search.trim());
   }

@@ -71,17 +71,45 @@ def _check_external_namespace(db, keys):
         raise ValueError(f"Username conflicts with existing research, account or audience handle: {sorted(conflicts)}")
 
 
+def registered_identities(db, approved):
+    """Additional IDs require a distinct, authenticated and permanent origin."""
+    if not table_exists(db, "demo_creator_registrations"):
+        return {}
+    records = db.execute("""SELECT r.creator_id,r.username,c.handle,c.data_source,c.previous_handle,
+            c.spotlight_order,c.is_demo_creator,s.username,s.role,a.username,a.role,p.account_id=r.social_account_id
+        FROM demo_creator_registrations r
+        LEFT JOIN sim_creators c ON c.id=r.creator_id
+        LEFT JOIN social_accounts s ON s.id=r.social_account_id
+        LEFT JOIN core_accounts a ON a.id=r.core_account_id
+        LEFT JOIN creator_account_profiles p ON p.creator_id=r.creator_id""")
+    result = {}
+    for cid, key, *fields in records:
+        if (cid in approved or normalize_username(key) != key or
+                fields != ["@" + key, "local_demo_registration", None, None, 1,
+                           key, "creator", key, "creator", 1]):
+            raise ValueError("Invalid local creator provenance")
+        result[cid] = key
+    if db.execute("""SELECT 1 FROM demo_creator_registrations r JOIN creator_links l USING(creator_id)
+        WHERE l.core_account_id<>r.core_account_id OR l.social_account_id<>r.social_account_id""").fetchone():
+        raise ValueError("Conflicting local creator link")
+    return result
+
+
 def _validate(db):
     """Classify complete source/target states and reject mixed or ambiguous provenance."""
     approved = approved_identities()
     old = {r.creator_id: r for r in reviewed_roster()}
     rows = db.execute("""SELECT id,display_name,handle,bio,niche,is_active,
                         is_demo_creator,spotlight_order,previous_handle,data_source FROM sim_creators""").fetchall()
-    if {r[0] for r in rows} != set(approved):
+    registered = registered_identities(db, approved)
+    if {r[0] for r in rows} != set(approved) | set(registered):
         raise ValueError("The complete DS-02B roster of 120 stable IDs is required")
     modes = set()
     current = {}
     for cid, name, handle, bio, *protected in rows:
+        if cid in registered:
+            current[cid] = registered[cid]
+            continue
         target = approved[cid]
         past = old[cid]
         if tuple(protected) != (past.niche, past.is_active, past.is_demo, past.spotlight_order,
@@ -105,9 +133,13 @@ def _validate(db):
         existing = {k: (cid, bool(canonical), provenance) for k, cid, canonical, provenance
                     in db.execute("SELECT username_key,creator_id,canonical,provenance FROM sim_usernames")}
     expected = _expected_claims()
+    for cid, key in registered.items():
+        if key in expected or state != "approved" or not marker:
+            raise ValueError("Registration conflicts with reviewed roster")
+        expected[key] = (cid, True, "local_demo_registration")
     for key, claim in existing.items():
         cid, canonical, provenance = claim
-        if normalize_username(key) != key or cid not in old or not provenance:
+        if normalize_username(key) != key or cid not in current or not provenance:
             raise ValueError(f"Invalid registered username {key}")
         if key in expected and claim != expected[key]:
             raise ValueError(f"Conflicting ownership or provenance for username {key}")

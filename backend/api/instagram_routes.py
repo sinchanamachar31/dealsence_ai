@@ -205,7 +205,8 @@ def instagram_integration_health(
     sim_db: Session = Depends(get_sim_db),
 ):
     """Check Instagram simulation creator availability and DealSense AI readiness."""
-    creator_count = sim_db.query(SimCreator).filter(SimCreator.is_active.is_(True)).count()
+    creator_count = sim_db.query(SimCreator).count()
+    active_creator_count = sim_db.query(SimCreator).filter(SimCreator.is_active.is_(True)).count()
     initialized = is_engine_initialized()
     if warmup and not initialized:
         engine = get_matching_engine()
@@ -218,6 +219,7 @@ def instagram_integration_health(
     return {
         "status": "ok",
         "instagram_creators": creator_count,
+        "active_instagram_creators": active_creator_count,
         "engine_initialized": initialized,
         "dataset_influencers": len(engine.influencers) if engine is not None else 0,
         "semantic_matching_available": engine.semantic_matcher.available if engine is not None else False,

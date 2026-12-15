@@ -1,3 +1,21 @@
+import { accountRequest } from '../community/accounts';
+
+let renewal;
+function renewCore() {
+  if (!renewal) {
+    const refresh = async () => {
+      const base = '/api/accounts/core/';
+      try { return await accountRequest(base+'session'); }
+      catch (error) { if(error.status!==401) throw error; }
+      const {csrf} = await accountRequest(base+'csrf',{method:'POST'});
+      return accountRequest(base+'refresh',{method:'POST',csrf});
+    };
+    renewal = (navigator.locks ? navigator.locks.request('dealsense-refresh-core',refresh) : refresh())
+      .finally(()=>{renewal=null;});
+  }
+  return renewal;
+}
+
 const configuredApiUrl = process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000';
 export const API_BASE_URL = configuredApiUrl.replace(/\/+$/, '');
 
@@ -44,6 +62,17 @@ export async function apiRequest(path, options = {}) {
     headers.set('Content-Type', 'application/json');
   }
 
+  if (path.startsWith('/api/enterprise/')) {
+    options = {...options, credentials:'include'};
+    if (options.method && options.method !== 'GET') {
+      const session = await accountRequest('/api/accounts/core/session').catch(error=>{
+        if(error.status!==401) throw error;
+        return renewCore();
+      });
+      headers.set('X-CSRF-Token', session.csrf);
+      headers.set('X-DealSense-Intent', 'account-action');
+    }
+  }
   let response;
   try {
     response = await fetch(`${API_BASE_URL}/${path.replace(/^\/+/, '')}`, {
@@ -56,6 +85,10 @@ export async function apiRequest(path, options = {}) {
     throw apiError;
   }
 
+  if (response.status===401 && path.startsWith('/api/enterprise/') && !options.method && !options.renewed) {
+    const session = await renewCore().catch(()=>null);
+    if(session) return apiRequest(path,{...options,renewed:true});
+  }
   let payload = null;
   try {
     payload = await response.json();
@@ -70,7 +103,7 @@ export async function apiRequest(path, options = {}) {
       || payload?.message
       || `Request failed (${response.status}).`;
     const apiError = new ApiError(message, response.status);
-    notifyToast(message);
+    if (!options.quiet) notifyToast(message);
     throw apiError;
   }
 

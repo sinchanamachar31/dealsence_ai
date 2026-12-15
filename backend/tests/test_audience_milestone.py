@@ -162,6 +162,111 @@ def test_link_checks_profile_session_role_expiry_and_replay(client, runtime):
     assert client.post("/api/internal/comments/sync").status_code == 501
 
 
+def test_cross_site_authorization_allow_deny_repeat_and_revoke(client, runtime):
+    social_user = provision_creator(runtime, 3, PASSWORD)
+    social = login(client, "social", social_user)
+    result = register(client, "core", "oauth.creator", "creator")
+    core = {"X-CSRF-Token": result.json()["csrf"]}
+
+    started = client.post("/api/oauth/authorization/start", headers=core)
+    assert started.status_code == 201
+    state = started.json()["state"]
+    details = client.get("/api/oauth/authorization", params={"state": state}, headers=social)
+    assert details.status_code == 200
+    assert details.json()["creator_id"] == 3
+    decision = client.post("/api/oauth/authorization/decision", headers=social,
+                           json={"state": state, "approve": True})
+    assert decision.status_code == 200
+    mismatched = client.post("/api/oauth/token", headers=core,
+                             json={"state": "x" * 43, "code": decision.json()["code"]})
+    assert mismatched.status_code == 403
+    exchanged = client.post("/api/oauth/token", headers=core,
+                            json={"state": state, "code": decision.json()["code"]})
+    assert exchanged.status_code == 201
+    assert exchanged.json()["creator_id"] == 3
+    assert client.post("/api/oauth/token", headers=core,
+                       json={"state": state, "code": decision.json()["code"]}).status_code == 403
+
+    links = client.get("/api/accounts/core/creator-links", headers=core).json()
+    assert len(links) == 1 and links[0]["creator_id"] == 3
+
+    repeat = client.post("/api/oauth/authorization/start", headers=core).json()
+    client.get("/api/oauth/authorization", params={"state": repeat["state"]}, headers=social)
+    repeated_decision = client.post("/api/oauth/authorization/decision", headers=social,
+                                    json={"state": repeat["state"], "approve": True}).json()
+    repeated = client.post("/api/oauth/token", headers=core,
+                            json={"state": repeat["state"], "code": repeated_decision["code"]})
+    assert repeated.status_code == 201
+    assert repeated.json()["link_id"] == exchanged.json()["link_id"]
+    assert len(client.get("/api/accounts/core/creator-links", headers=core).json()) == 1
+
+    denied_user = provision_creator(runtime, 2, PASSWORD)
+    denied_social = login(client, "social", denied_user)
+    denied = client.post("/api/oauth/authorization/start", headers=core).json()
+    denied_result = client.post("/api/oauth/authorization/decision", headers=denied_social,
+                                json={"state": denied["state"], "approve": False})
+    assert denied_result.status_code == 200
+    assert denied_result.json()["decision"] == "denied"
+    assert denied_result.json()["code"] is None
+
+    revoked = client.post("/api/oauth/revoke", headers=core, json={"creator_id": 3})
+    assert revoked.status_code == 200 and revoked.json()["revoked"] is True
+    assert client.get("/api/accounts/core/creator-links", headers=core).json() == []
+    assert client.post("/api/oauth/revoke", headers=core, json={"creator_id": 3}).status_code == 404
+
+
+def test_cross_site_authorization_rejects_expired_code(client, runtime):
+    social_user = provision_creator(runtime, 2, PASSWORD)
+    social = login(client, "social", social_user)
+    result = register(client, "core", "expired.oauth.creator", "creator")
+    core = {"X-CSRF-Token": result.json()["csrf"]}
+    started = client.post("/api/oauth/authorization/start", headers=core).json()
+    client.get("/api/oauth/authorization", params={"state": started["state"]}, headers=social)
+    decision = client.post("/api/oauth/authorization/decision", headers=social,
+                           json={"state": started["state"], "approve": True}).json()
+    with runtime.transaction(write=True) as db:
+        db.execute(runtime.schema.authorizations.update().values(created_at=0, expires_at=1))
+    assert client.post("/api/oauth/token", headers=core,
+                       json={"state": started["state"], "code": decision["code"]}).status_code == 403
+
+
+def test_exact_ten_creator_identity_and_content_records(client):
+    expected = {
+        1: ("@mayaspoonful", "Maya Narayanan", "ananya.nourish@example.com"),
+        2: ("@kiara.in.daylight", "Kiara Sethi", "meera.glowlab@example.com"),
+        3: ("@rey.roomtorep", "Reyansh Malhotra", "rohan.movewell@example.com"),
+        4: ("@vihaan.oneport", "Vihaan Kapoor", "kabir.desksetup@example.com"),
+        5: ("@ishani.keeps", "Ishani Hegde", "tara.earthhome@example.com"),
+        6: ("@ritvikt", "Ritvik Talwar", "community.food01@example.com"),
+        25: ("@ahanluthra", "Ahan Luthra", "community.beauty01@example.com"),
+        44: ("@samaira.rep", "Samaira Chitale", "community.fitness01@example.com"),
+        63: ("@meenal.blocks", "Meenal Tiwari", "community.tech01@example.com"),
+        82: ("@eshankohli", "Eshan Kohli", "community.home01@example.com"),
+    }
+    for creator_id, (handle, name, email) in expected.items():
+        profile = client.get("/api/sim/creators/" + handle)
+        assert profile.status_code == 200
+        data = profile.json()
+        assert (data["id"], data["handle"], data["display_name"], data["niche"]) == (
+            creator_id, handle, name, data["niche"])
+        assert data["contents"]
+        assert "login_email" not in data
+        with client.app.state.audience_runtime.transaction() as db:
+            stored = db.execute(text(
+                "SELECT login_email FROM sim_creators WHERE id=:creator_id"
+            ), {"creator_id": creator_id}).scalar_one()
+        assert stored == email
+
+
+def test_complete_creator_directory_preserves_inactive_records(client):
+    active = client.get("/api/sim/creators?limit=200").json()
+    complete = client.get("/api/sim/creators?limit=200&include_inactive=true").json()
+    assert len(active) == 100
+    assert len(complete) == 120
+    assert len({row["id"] for row in complete}) == 120
+    assert sum(row["is_active"] is False for row in complete) == 20
+
+
 def test_social_state_replies_ownership_counts_and_history(client, runtime):
     with runtime.transaction() as db:
         history = db.execute(text("SELECT * FROM sim_comments ORDER BY id")).all()

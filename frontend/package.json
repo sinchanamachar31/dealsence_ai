@@ -20,6 +20,8 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "start:social": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-social.ps1",
+    "start:dealsense": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-dealsense.ps1",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

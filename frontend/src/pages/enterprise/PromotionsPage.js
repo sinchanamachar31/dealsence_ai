@@ -1,3 +1,4 @@
+import {useNavigate} from 'react-router-dom';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -8,7 +9,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { apiPost, notifyToast } from '../../api/client';
+import { apiGet, apiRequest, notifyToast } from '../../api/client';
 import DataTable from '../../components/DataTable';
 import EmptyState from '../../components/EmptyState';
 import ErrorBanner from '../../components/ErrorBanner';
@@ -20,6 +21,12 @@ import { formatCurrency } from '../../utils/format';
 const initialForm = {
   title: '',
   product_name: '',
+  product_description: '',
+  campaign_budget: '',
+  campaign_objective: '',
+  product_keywords: '',
+  target_locations: '',
+  preferred_creator_niches: '',
   category: '',
   compensation_model: 'hybrid',
   flat_fee: '2500',
@@ -66,6 +73,21 @@ export default function PromotionsPage() {
   const [submitError, setSubmitError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const [brief,setBrief]=useState(null);
+  const navigate=useNavigate();
+  const lists=['product_keywords','target_locations','preferred_creator_niches'];
+  const editBrief=async row=>{
+    try {
+      const item=await apiGet('/api/enterprise/promotions/'+row.id+'?version='+row.brief_version);
+      setBrief(item);
+      setForm(Object.fromEntries(Object.keys(initialForm).map(key=>[key,
+        lists.includes(key)?(item[key]||[]).join(', '):String(item[key]??'')])));
+      setFormErrors({});
+      setSubmitError('');
+    } catch(failure){setSubmitError(failure.message);}
+  };
+  const match=row=>navigate('/enterprise/studio?promotion='+row.id+'&version='+row.brief_version);
+
   const updateForm = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
@@ -80,7 +102,14 @@ export default function PromotionsPage() {
     }
     setSaving(true);
     try {
-      await apiPost('/api/enterprise/promotions', {
+      const payload={
+        product_description:form.product_description.trim()||null,
+        campaign_budget:form.campaign_budget.trim()===''?null:Number(form.campaign_budget),
+        campaign_objective:form.campaign_objective.trim()||null,
+        ...Object.fromEntries(lists.map(key=>[key,form[key].trim()?form[key].split(',').map(x=>x.trim()).filter(Boolean):null])),
+        target_audience:brief?.target_audience??null,
+        starts_at:brief?.starts_at??null,
+        ends_at:brief?.ends_at??null,
         enterprise_id: session.enterpriseId,
         title: form.title.trim(),
         product_name: form.product_name.trim(),
@@ -90,8 +119,11 @@ export default function PromotionsPage() {
         commission_pct: Number(form.commission_pct),
         min_demand_score: Number(form.min_demand_score),
         status: form.status.trim(),
-      });
-      notifyToast('Promotion created.', 'success');
+      };
+      await apiRequest('/api/enterprise/promotions'+(brief?'/'+brief.promotion_id+'?expected_version='+brief.version:''),
+        {method:brief?'PUT':'POST',body:JSON.stringify(payload)});
+      notifyToast(brief?'Brief updated.':'Promotion created.', 'success');
+      setBrief(null);
       setForm(initialForm);
       retry();
     } catch (requestError) {
@@ -111,7 +143,7 @@ export default function PromotionsPage() {
       </div>
       <Card className="panel" variant="outlined" sx={{ mb: 3 }}>
         <CardContent>
-          <Typography variant="h6" sx={{ mb: 2 }}>Create promotion</Typography>
+          <Typography variant="h6" sx={{ mb: 2 }}>{brief?'Edit brief v'+brief.version:'Create promotion'}</Typography>
           <form onSubmit={submit} noValidate>
             <Grid container spacing={2}>
               {[
@@ -186,11 +218,18 @@ export default function PromotionsPage() {
                   inputProps={{ maxLength: 30 }}
                 />
               </Grid>
+              {Object.entries({product_description:'Product description',campaign_objective:'Campaign objective',
+                campaign_budget:'Campaign budget',target_locations:'Target locations',preferred_creator_niches:'Preferred creator niches',
+                product_keywords:'Product keywords'}).map(([name,label])=>
+                <Grid key={name} size={{xs:12,md:6}}><TextField fullWidth name={name} label={label}
+                  type={name==='campaign_budget'?'number':'text'} value={form[name]} onChange={updateForm}
+                  helperText={lists.includes(name)?'Separate entries with commas':undefined}/></Grid>)}
               <Grid size={12}>
                 {submitError && <Alert severity="error" sx={{ mb: 2 }}>{submitError}</Alert>}
                 <Button type="submit" variant="contained" disabled={saving}>
-                  {saving ? 'Creating…' : 'Create promotion'}
+                  {saving ? 'Creating…' : brief?'Save new version':'Create promotion'}
                 </Button>
+                {brief && <Button type="button" onClick={()=>{setBrief(null);setForm(initialForm);}}>Cancel edit</Button>}
               </Grid>
             </Grid>
           </form>
@@ -216,6 +255,9 @@ export default function PromotionsPage() {
             { key: 'commission_pct', label: 'Commission', render: (row) => `${row.commission_pct}%` },
             { key: 'min_demand_score', label: 'Minimum demand' },
             { key: 'status', label: 'Status' },
+            { key:'brief_version',label:'Brief',render:row=><>
+              <Button disabled={saving} onClick={()=>editBrief(row)}>Edit v{row.brief_version}</Button>
+              <Button disabled={saving} onClick={()=>match(row)}>Match v{row.brief_version}</Button></> },
           ]}
         />
       ) : (

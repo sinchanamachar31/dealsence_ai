@@ -1,3 +1,4 @@
+import { TrustPlot } from '../TrustPanel';
 import React, { useEffect, useState } from 'react';
 import { fetchCreatorTrustAnalysis } from '../../api';
 import { Avatar } from '../../community/media';
@@ -148,6 +149,7 @@ function TrustRadarView({
 
       {error && <div className="ds-banner-error" role="alert">{error}</div>}
 
+      {analysis && <TrustPlot reports={[analysis]}/>}
       {radar && creator && (
         <>
           <article className="ds-card">

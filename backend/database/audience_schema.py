@@ -106,6 +106,23 @@ class AudienceSchema:
         live = self.links.c.ended_at.is_(None)
         Index("uq_creator_links_live_owner", self.links.c.creator_id, unique=True,
               postgresql_where=live, sqlite_where=live)
+        self.authorizations = self.table(CORE, "creator_authorizations",
+            Column("id", String(36), primary_key=True),
+            Column("state_digest", String(64), nullable=False, unique=True),
+            Column("core_account_id", ForeignKey(core), nullable=False, index=True),
+            Column("core_session_id", ForeignKey(f"{CORE}.core_sessions.id"), nullable=False),
+            Column("creator_id", ForeignKey(creator), nullable=True),
+            Column("social_account_id", ForeignKey(actor)),
+            Column("scopes", JSON, nullable=False),
+            Column("status", String(16), nullable=False),
+            Column("code_digest", String(64), unique=True),
+            Column("created_at", BigInteger, nullable=False),
+            Column("expires_at", BigInteger, nullable=False),
+            Column("decided_at", BigInteger),
+            Column("used_at", BigInteger),
+            Column("ended_at", BigInteger),
+            CheckConstraint("status IN ('pending','approved','denied','exchanged','expired','revoked')"),
+            CheckConstraint("expires_at > created_at"))
         self.comments = self.table(SOCIAL, "native_comments",
             Column("id", String(36), primary_key=True),
             Column("content_id", ForeignKey(content), nullable=False, index=True),

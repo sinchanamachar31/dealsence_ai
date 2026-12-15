@@ -217,6 +217,61 @@ npm.cmd start
 
 Open [localhost:3000](http://localhost:3000). The backend allows the default local CRA origins and serves media under `/static`.
 
+### Two-site local integration
+
+The integration database is an isolated copy of the authoritative 120-creator
+snapshot under `.local/audience-development/integration`. It preserves the 100
+active profiles and 20 archived profiles; the public directory exposes all 120
+when `include_inactive=true`, while feeds and matching continue to use active
+profiles.
+
+Run these commands from the repository root in three PowerShell terminals.
+The backend must be started before either frontend:
+
+**Terminal 1 — backend**
+
+```powershell
+$env:DEALSENSE_DB_MODE = 'sqlite'
+$env:SIM_DATABASE_URL = 'sqlite:///D:/sinchu/dealsence-integration/.local/audience-development/integration/sim.sqlite'
+$env:DEALSENSE_DATABASE_URL = 'sqlite:///D:/sinchu/dealsence-integration/.local/audience-development/integration/core.sqlite'
+$env:CORE_DATABASE_URL = $env:DEALSENSE_DATABASE_URL
+$env:CORS_ORIGINS = 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001'
+$env:DEALSENSE_AUDIENCE_DB = 'D:/sinchu/dealsence-integration/.local/audience-development/integration/sim.sqlite'
+$env:DEALSENSE_AUDIENCE_ORIGINS = $env:CORS_ORIGINS
+$env:DEALSENSE_AUDIENCE_SECRET = 'local-integration-secret-2026-1234567890'
+$env:DEALSENSE_AUDIENCE_HTTP = 'loopback'
+$env:DEALSENSE_PRELOAD_AI = 'false'
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+**Terminal 2 — simulated Instagram**
+
+```powershell
+Set-Location frontend
+npm.cmd run start:social
+```
+
+**Terminal 3 — DealSense AI**
+
+```powershell
+Set-Location frontend
+npm.cmd run start:dealsense
+```
+
+The sites are available at `http://localhost:3000` and
+`http://localhost:3001`. The backend API is at `http://localhost:8000`.
+
+The isolated database contains the exact 10 creator accounts listed in
+`private/Instagram_Demo_Creator_Accounts.xlsx`: Kiara Sethi, Vihaan Kapoor,
+Maya Narayanan, Ishani Hegde, Reyansh Malhotra, Ahan Luthra, Meenal Tiwari,
+Ritvik Talwar, Eshan Kohli, and Samaira Chitale. The private workbook is
+ignored by Git. Its passwords are migrated to Argon2 hashes in the local
+audience database and are never returned by public APIs or written to logs.
+The 10 accounts remain distinct from DealSense registrations until an
+authorization is approved.
+
 ## DS-02B · Creator roster and recovery
 
 The reviewed roster is stored in `backend/database/creator_roster_ds02b.csv`. The original 100 creators are active, including the five demos. The 20 additional fashion creators are archived through `is_active=false`. Archived rows, their media references, posts, and comments stay in SQLite. Active status controls discovery and recommendation eligibility. Creator authorization remains separate.

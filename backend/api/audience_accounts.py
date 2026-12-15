@@ -24,6 +24,21 @@ class Registration(Login):
     role: Literal["creator", "audience", "enterprise"]
 
 
+class DemoRegistration(BaseModel):
+    model_config = {"extra": "forbid"}
+    core_password: str = Field(max_length=128, repr=False)
+    social_password: str = Field(max_length=128, repr=False)
+    display_name: str = Field(min_length=1, max_length=100, pattern=r"\S")
+    niche: str = Field(min_length=1, max_length=80, pattern=r"\S")
+
+
+@router.post("/demo/creator", status_code=201)
+def demo_creator(form: DemoRegistration, request: Request, response: Response):
+    from backend.services.demo_onboarding import register
+    response.headers["Cache-Control"] = "no-store"
+    return register(runtime_for(request), request, form)
+
+
 class LinkStart(BaseModel):
     creator_id: int = Field(gt=0)
     password: str = Field(max_length=128)
@@ -160,7 +175,10 @@ def creator_links(request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     with runtime.transaction() as db:
         core = auth.require_session(db, request, runtime, "core", role="creator")
-        rows = db.execute(select(tables.links.c.creator_id, tables.creators.c.handle).join(
+        rows = db.execute(select(
+            tables.links.c.creator_id,
+            tables.creators.c.handle,
+        ).join(
             tables.creators, tables.creators.c.id == tables.links.c.creator_id
         ).where(tables.links.c.core_account_id == core["account_id"],
                 tables.links.c.ended_at.is_(None), tables.creators.c.is_active.is_(True)))
@@ -198,6 +216,8 @@ def start_link(form: LinkStart, request: Request, response: Response):
         if current["id"] != core["id"]:
             raise HTTPException(403, "The creator session changed.")
         assert_owner(db, tables, social, form.creator_id)
+        from backend.services.demo_onboarding import check_binding
+        check_binding(db, form.creator_id, current["account_id"])
         db.execute(insert(tables.challenges).values(
             digest=auth.digest(runtime, "link", challenge), creator_id=form.creator_id,
             core_session_id=current["id"], social_session_id=social["id"],
@@ -228,9 +248,68 @@ def confirm_link(form: LinkConfirm, request: Request):
                 != (core["id"], social["id"], core["account_id"], social["account_id"])):
                 raise HTTPException(403, "Link authorization is invalid, expired or already used.")
             assert_owner(db, tables, social, row["creator_id"])
+            from backend.services.demo_onboarding import check_binding
+            check_binding(db, row["creator_id"], core["account_id"])
             db.execute(insert(tables.links).values(id=str(uuid4()), creator_id=row["creator_id"],
                 core_account_id=core["account_id"], social_account_id=social["account_id"], created_at=auth.now()))
             db.execute(update(tables.challenges).where(tables.challenges.c.digest == key).values(used_at=auth.now()))
     except IntegrityError:
         raise HTTPException(409, "The profile already has a linked owner.") from None
     return {"creator_id": row["creator_id"], "monitoring": False}
+
+
+class DeclaredProfile(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    niche: str = Field(min_length=1, max_length=80)
+    secondary: list[str] = Field(max_length=8)
+    interests: list[str] = Field(max_length=12)
+
+
+@router.put("/demo/creators/{creator_id}/profile")
+def edit_demo_profile(creator_id: int, form: DeclaredProfile, request: Request, response: Response):
+    """Only the verified social owner can declare interests on a local registration."""
+    from backend.database.audience_runtime import isolated_path
+    from backend.services.monitoring import live_links
+    runtime = runtime_for(request)
+    if (not runtime.loopback_http or runtime.engine.dialect.name != "sqlite" or
+            not request.client or request.client.host not in {"127.0.0.1", "::1"}):
+        raise HTTPException(403, "Local demo only.")
+    auth.require_origin(request, runtime)
+    if any(not value or len(value) > 80 or not value.isprintable()
+           for value in [form.niche, *form.secondary, *form.interests]):
+        raise HTTPException(422, "Use short printable interest labels.")
+    bio = ("Local DealSense demonstration creator. Self-declared niches: " +
+           ", ".join([form.niche, *form.secondary]) + ". Content interests: " +
+           ", ".join(form.interests) + ".")
+    response.headers["Cache-Control"] = "no-store"
+    path = isolated_path(runtime.engine.url.database).with_name("core.sqlite")
+    with runtime.engine.connect() as db:
+        # Discard the attached connection after the atomic paired update.
+        try:
+            if not path.is_file():
+                raise HTTPException(409, "Marketplace unavailable.")
+            db.exec_driver_sql("ATTACH DATABASE ? AS marketplace", (str(path),))
+            for schema in ("main", "marketplace"):
+                if db.exec_driver_sql(f"PRAGMA {schema}.journal_mode").scalar() != "delete":
+                    raise HTTPException(409, "Rollback journals required.")
+            db.exec_driver_sql("BEGIN IMMEDIATE")
+            user = auth.require_session(db, request, runtime, "social", role="creator", write=True)
+            assert_owner(db, runtime.schema, user, creator_id)
+            link = db.execute(live_links(runtime.monitoring).where(
+                runtime.schema.links.c.creator_id == creator_id)).mappings().first()
+            if not link or not db.exec_driver_sql("""SELECT 1 FROM demo_creator_registrations
+                    WHERE creator_id=? AND core_account_id=? AND social_account_id=?""",
+                    (creator_id, link["core_account_id"], user["account_id"])).first():
+                raise HTTPException(403, "Linked local registration required.")
+            profile = db.exec_driver_sql("""UPDATE sim_creators SET niche=?,bio=?
+                WHERE id=? AND data_source='local_demo_registration' AND handle=?""",
+                (form.niche, bio, creator_id, link["handle"]))
+            listing = db.exec_driver_sql("""UPDATE marketplace.creator_promotion_listings SET niche=?
+                WHERE sim_creator_id=? AND creator_handle=?""", (form.niche, creator_id, link["handle"]))
+            if profile.rowcount != 1 or listing.rowcount != 1:
+                raise HTTPException(409, "Matching marketplace listing required.")
+            db.commit()
+        finally:
+            db.rollback()
+            db.invalidate()
+    return {"creator_id": creator_id, "self_declared": form.model_dump()}

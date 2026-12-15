@@ -42,6 +42,7 @@ test('enterprise creates a promotion and assigns a creator through API requests'
     const method = options.method || 'GET';
     requests.push({ path, method, body: options.body ? JSON.parse(options.body) : null });
 
+    if (path === '/api/accounts/core/session') return {ok:true,json:async()=>({csrf:'test'})};
     if (path === '/api/enterprise/enterprises') {
       return { ok: true, json: async () => [enterprise] };
     }
@@ -61,7 +62,7 @@ test('enterprise creates a promotion and assigns a creator through API requests'
       Object.assign(creatorRows[0], {
         enterprise_id: body.enterprise_id,
         promotion_id: body.promotion_id,
-        recommended_fee: body.agreed_fee,
+        recommended_fee: body.proposed_fee,
         promotion_status: body.promotion_status,
         available_for_promo: false,
       });
@@ -89,12 +90,12 @@ test('enterprise creates a promotion and assigns a creator through API requests'
   fireEvent.click(within(dialog).getByRole('button', { name: 'Assign promotion' }));
 
   await waitFor(() => {
-    expect(creatorRows[0].promotion_status).toBe('assigned');
+    expect(creatorRows[0].promotion_status).toBe('proposed');
   });
   expect(requests.find((request) => request.method === 'POST' && request.path.endsWith('/assign-promotion')).body)
     .toMatchObject({
       enterprise_id: enterprise.id,
       promotion_id: 44,
-      promotion_status: 'assigned',
+      promotion_status: 'proposed',
     });
 });

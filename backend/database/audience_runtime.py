@@ -27,6 +27,7 @@ def sqlite_engine(path):
     @event.listens_for(engine, "connect")
     def foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA recursive_triggers=ON")
 
     return engine.execution_options(schema_translate_map=SQLITE_SCHEMAS)
 
@@ -69,6 +70,7 @@ class AudienceRuntime:
         runtime = cls(sqlite_engine(path), os.environ.get("DEALSENSE_AUDIENCE_SECRET", "").encode(),
                       origins, loopback_http=os.environ.get("DEALSENSE_AUDIENCE_HTTP") == "loopback")
         with runtime.engine.connect() as connection:
+            runtime.schema.metadata.create_all(connection, tables=[runtime.schema.authorizations])
             local = inspect(connection)
             if not all(local.has_table(table.name) for table in runtime.schema.tables):
                 raise ValueError("The isolated audience schema has not been prepared.")

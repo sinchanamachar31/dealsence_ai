@@ -19,19 +19,23 @@ from backend.api.audience_social import router as audience_router
 from backend.api.monitoring_routes import router as monitoring_router
 from backend.api.sim_routes import router as sim_router
 from backend.api.enterprise_routes import router as enterprise_router
+from backend.api.demand_routes import router as demand_router
+from backend.api.campaign_routes import router as campaign_router
+from backend.api.analytics_routes import router as analytics_router
 from backend.api.internal_bridge import router as internal_router
 from backend.api.creator_routes import router as creator_router
 from backend.api.match_routes import router as match_router
 from backend.api.instagram_routes import router as instagram_router
 from backend.api.studio_routes import router as studio_router
+from backend.api.authorization_routes import router as authorization_router
 
 from backend.core.config import settings
 from backend.database.audience_runtime import AudienceRuntime
 from backend.database.sim_db import engine as legacy_sim_engine, get_sim_db, init_sim_db
 from backend.database.core_db import (
     CoreBase,
-    CoreSessionLocal,
     core_engine,
+    get_core_db,
 )
 
 # Register core database models.
@@ -185,8 +189,6 @@ async def enforce_integration_read_only(request: Request, call_next):
         return JSONResponse(status_code=501, content={"detail": "Legacy workflows are disabled in this mode."})
     if path.startswith("/api/internal/"):
         return JSONResponse(status_code=501, content={"detail": "Legacy ingestion is disabled. Use the consent gateway."})
-    if getattr(request.app.state, "audience_runtime", None) is not None and path.startswith("/api/enterprise/"):
-        return JSONResponse(status_code=501, content={"detail": "This workflow is unavailable in the audience milestone."})
     if getattr(request.app.state, "pg_runtime", None) is not None:
         if path.startswith(("/api/enterprise/", "/api/sim/auth/")):
             return JSONResponse(status_code=501, content={
@@ -227,9 +229,13 @@ app.include_router(account_router)
 app.include_router(audience_router)
 app.include_router(monitoring_router)
 app.include_router(enterprise_router)
+app.include_router(demand_router)
+app.include_router(campaign_router)
+app.include_router(analytics_router)
 app.include_router(internal_router)
 app.include_router(instagram_router)
 app.include_router(studio_router)
+app.include_router(authorization_router)
 
 
 @app.get("/")
@@ -244,6 +250,7 @@ def health_check():
 def readiness_check(
     request: Request,
     sim_db: Session = Depends(get_sim_db),
+    core_db: Session = Depends(get_core_db),
 ):
     runtime = getattr(request.app.state, "pg_runtime", None)
     if runtime is not None:
@@ -255,8 +262,20 @@ def readiness_check(
             raise HTTPException(status_code=503, detail="PostgreSQL foundation is unavailable.") from None
         return {"status": "ok", "database_mode": "postgresql", "simulation_database": "connected",
                 "core_database": "connected", "read_only": True}
-    core_db = CoreSessionLocal()
-
+    runtime = getattr(request.app.state, "audience_runtime", None)
+    if runtime is not None:
+        try:
+            with runtime.engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="Audience database is unavailable.") from None
+        return {
+            "status": "ok",
+            "database_mode": "sqlite",
+            "simulation_database": "connected",
+            "core_database": "connected",
+            "audience_runtime": True,
+        }
     try:
         sim_db.execute(text("SELECT 1"))
         core_db.execute(text("SELECT 1"))
@@ -272,6 +291,3 @@ def readiness_check(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="One or more database connections failed.",
         ) from exc
-
-    finally:
-        core_db.close()

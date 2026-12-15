@@ -1,3 +1,7 @@
+from datetime import datetime, timezone
+from backend.services.analytics_contract import distribution, engagement
+
+
 from itertools import islice
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -99,7 +103,11 @@ def _creator_payload(creator, include_contents=False):
         "previous_brand_collaborations": creator.previous_brand_collaborations,
         "created_at": creator.created_at,
     }
+    payload["demographics"] = {key: distribution(payload[key]) for key in
+                               ("audience_age", "audience_gender_distribution", "audience_location")}
     if include_contents:
+        payload["engagement_metrics"] = engagement(creator.engagement_rate, creator.follower_count,
+                                                   creator.contents, datetime.now(timezone.utc).isoformat())
         payload["contents"] = [
             _content_payload(content) for content in creator.contents
         ]
@@ -115,8 +123,11 @@ def list_creators(
     db: Session = Depends(get_db),
     demo_only: bool | None = None,
     include_contents: bool = False,
+    include_inactive: bool = False,
 ):
-    query = db.query(SimCreator).filter(SimCreator.is_active.is_(True))
+    query = db.query(SimCreator)
+    if not include_inactive:
+        query = query.filter(SimCreator.is_active.is_(True))
     if include_contents:
         query = query.options(
             selectinload(SimCreator.contents).selectinload(SimContent.comments)

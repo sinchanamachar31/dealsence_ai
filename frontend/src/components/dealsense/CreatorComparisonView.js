@@ -1,3 +1,4 @@
+import {Pair} from '../Comparisons';
 import React, { useEffect, useState } from 'react';
 import { compareCreators } from '../../api';
 import { Avatar } from '../../community/media';
@@ -188,6 +189,7 @@ function CreatorComparisonView({
 
       {result && infA && infB && (
         <>
+          <Pair a={infA} b={infB} deltas={deltaRows}/>
           <div className="ds-card">
             <div className="ds-card-header">
               <div>

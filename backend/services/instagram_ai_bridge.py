@@ -154,10 +154,12 @@ def load_instagram_creators(
     is_demo: Optional[bool] = None,
     search: Optional[str] = None,
     limit: Optional[int] = None,
+    *, counters_only: bool = False,
 ) -> List[SimCreator]:
-    """Load SimCreator records with eager-loaded contents and comments."""
+    """Saved matching uses aggregate counters without loading comment rows."""
+    contents = selectinload(SimCreator.contents)
     query = sim_db.query(SimCreator).filter(SimCreator.is_active.is_(True)).options(
-        selectinload(SimCreator.contents).selectinload(SimContent.comments)
+        contents.noload(SimContent.comments) if counters_only else contents.selectinload(SimContent.comments)
     )
     if is_demo is not None:
         query = query.filter(SimCreator.is_demo_creator == is_demo)
@@ -197,7 +199,7 @@ def adapt_creators_for_ai(creators: Sequence[SimCreator]) -> List[Dict[str, Any]
     _ensure_dealsense_on_path()
     from ai_engine.integration.instagram_adapter import adapt_instagram_creators
 
-    return adapt_instagram_creators(creators)
+    return adapt_instagram_creators(creators, engagement_rate_is_decimal=True)
 
 
 def adapt_creator_for_ai(creator: SimCreator) -> Dict[str, Any]:
@@ -205,7 +207,7 @@ def adapt_creator_for_ai(creator: SimCreator) -> Dict[str, Any]:
     _ensure_dealsense_on_path()
     from ai_engine.integration.instagram_adapter import adapt_instagram_creator
 
-    return adapt_instagram_creator(creator)
+    return adapt_instagram_creator(creator, engagement_rate_is_decimal=True)
 
 
 def adapt_synthetic_creators_for_ai(records: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:

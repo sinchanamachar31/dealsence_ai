@@ -47,8 +47,7 @@ def link_status(db, schema, link):
     decisions = list(db.execute(select(grants).where(grants.c.link_id == link["id"])
         .order_by(grants.c.version.desc()).limit(20)).mappings())
     return {"id": link["id"], "handle": link["handle"], "creator_id": link["creator_id"],
-            "requests": [{**item, "status": "expired" if item["status"] == "pending" and item["expires_at"] <= timestamp
-                          else item["status"]} for item in history],
+            "requests": [{**item, "status": gate.effective_status(item, timestamp)} for item in history],
             "grants": [{**item, "status": gate.grant_status(item, timestamp)} for item in decisions]}
 
 

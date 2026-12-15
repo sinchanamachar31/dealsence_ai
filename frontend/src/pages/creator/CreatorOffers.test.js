@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../../App';
 
-test('creator sees an assigned promotion and accepts it through the API', async () => {
+test.each([false, true])('creator can only accept an assigned offer in legacy mode (audience runtime %s)', async (restricted) => {
   const creatorId = 702;
   const listing = {
     sim_creator_id: creatorId,
@@ -32,6 +32,8 @@ test('creator sees an assigned promotion and accepts it through the API', async 
     const method = options.method || 'GET';
     requests.push({ path, method, body: options.body ? JSON.parse(options.body) : null });
 
+    if (path === '/api/enterprise/assignments') return {ok:true,json:async()=>[]};
+    if (path === '/health') return {ok:true, json:async()=>({status:'ok', audience_runtime:restricted})};
     if (path.startsWith('/api/enterprise/creators')) {
       return { ok: true, json: async () => [listing] };
     }
@@ -68,6 +70,14 @@ test('creator sees an assigned promotion and accepts it through the API', async 
 
   render(<App />);
   expect(await screen.findByRole('heading', { name: 'Promotion offers' })).toBeInTheDocument();
+  if (restricted) {
+    expect(await screen.findByText(/No visible offers/)).toBeInTheDocument();
+    expect(screen.queryByText('Audience Launch')).not.toBeInTheDocument();
+    expect(requests.some(r=>r.path==='/api/enterprise/promotions')).toBe(false);
+    expect(screen.queryByRole('button', {name:'Accept'})).not.toBeInTheDocument();
+    expect(requests.some(r=>r.method==='POST')).toBe(false);
+    return;
+  }
   expect(await screen.findByText('Audience Launch')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
 

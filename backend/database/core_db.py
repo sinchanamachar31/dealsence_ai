@@ -1,7 +1,7 @@
 ﻿import os
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
@@ -31,6 +31,14 @@ core_engine = create_engine(
     DEALSENSE_DATABASE_URL,
     **engine_options,
 )
+
+if core_engine.dialect.name == "sqlite":
+    @event.listens_for(core_engine, "connect")
+    def enforce_core_foreign_keys(connection, _record):
+        connection.execute("PRAGMA foreign_keys=ON")
+        if connection.execute("PRAGMA foreign_keys").fetchone() != (1,):
+            raise RuntimeError("SQLite foreign keys unavailable")
+
 
 CoreSessionLocal = sessionmaker(
     autocommit=False,

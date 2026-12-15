@@ -7,6 +7,7 @@ import {
   Select,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import EnterpriseAccess, { logoutCore } from './enterprise/EnterpriseAccess';
 import { apiGet } from '../api/client';
 import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
@@ -14,9 +15,24 @@ import LoadingSkeleton from '../components/LoadingSkeleton';
 import { useSession } from '../context/SessionContext';
 
 const roles = [
-  { id: 'enterprise', title: 'Enterprise', detail: 'Create promotions and discover creators.' },
-  { id: 'creator', title: 'Creator', detail: 'Manage your profile and review offers.' },
-  { id: 'admin', title: 'Admin', detail: 'Match products, review evidence, and evaluate.' },
+  {
+    id: 'enterprise',
+    title: 'Enterprise',
+    detail: 'Discover the right creators with explainable AI.',
+    icon: 'M3 21V7L14 3V21M14 10H21V21H2M7 10H10M7 14H10M7 18H10',
+  },
+  {
+    id: 'creator',
+    title: 'Creator',
+    detail: 'Understand your audience and unlock opportunities.',
+    icon: 'M3 20L5 14L17 2L22 7L10 19ZM14 5L19 10M14 21H22',
+  },
+  {
+    id: 'admin',
+    title: 'Admin',
+    detail: 'Monitor intelligence across the entire platform.',
+    icon: 'M12 2L21 6V12Q20 18 12 22Q4 18 3 12V6ZM8 11L11 14L16 9',
+  },
 ];
 
 const rolePaths = { enterprise: '/enterprise', creator: '/creator', admin: '/admin' };
@@ -32,17 +48,30 @@ export default function RolePicker() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [authorized, setAuthorized] = useState(false);
+  const [account,setAccount]=useState(null);
+  const [notice,setNotice]=useState('');
+
   const loadOptions = useCallback(() => {
     setLoading(true);
+    setAccount(null);
+    setAuthorized(false);
+    setEnterprises([]);
+    setEnterpriseId('');
     setError('');
     Promise.all([
-      apiGet('/api/enterprise/enterprises'),
+      apiGet('/api/enterprise/enterprises',{quiet:true}).then(async rows=>{
+          if (!rows.length) setAccount(await apiGet('/api/enterprise/access-request',{quiet:true}));
+          setAuthorized(true);
+          return rows;
+        })
+        .catch(failure=>{setAuthorized(false); if([401,403,501].includes(failure.status)) return []; throw failure;}),
       apiGet('/api/sim/creators?limit=200'),
     ])
       .then(([enterpriseRows, creatorRows]) => {
         setEnterprises(enterpriseRows);
         setCreators(creatorRows);
-        setEnterpriseId((current) => current || String(enterpriseRows[0]?.id || ''));
+        setEnterpriseId(String(enterpriseRows[0]?.id || ''));
         setCreatorId((current) => current || String(creatorRows[0]?.id || ''));
       })
       .catch((requestError) => setError(requestError.message))
@@ -93,29 +122,33 @@ export default function RolePicker() {
           <span>DealSense AI</span>
         </div>
         <div className="role-picker-intro">
+          <span className="premium-eyebrow">Creator Intelligence Platform</span>
           <h1>Choose your workspace</h1>
-          <p>Use a demo role to explore the creator-product matching platform.</p>
+          <p>Select a role to get started.</p>
         </div>
         <ErrorBanner error={error} onRetry={loadOptions} />
         {loading ? (
           <LoadingSkeleton rows={3} />
         ) : (
-          <form className="role-picker-form" onSubmit={submit}>
+          <div className="role-picker-form">
             <div className="role-card-grid" role="group" aria-label="Choose a role">
-              {roles.map((item) => (
+              {roles.map((item, index) => (
                 <button
                   type="button"
                   className="role-card"
                   key={item.id}
+                  aria-label={item.title}
                   aria-pressed={role === item.id}
-                  onClick={() => setRole(item.id)}
+                  onClick={() => {setRole(item.id); setNotice('');}}
                 >
+                  <span className="role-card__step">0{index + 1}</span>
+                  <span className="role-card__icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={item.icon}/></svg></span>
                   <strong>{item.title}</strong>
                   <p>{item.detail}</p>
                 </button>
               ))}
             </div>
-            {role === 'enterprise' && (
+            {role === 'enterprise' && enterprises.length > 0 && (
               <FormControl fullWidth>
                 <InputLabel id="enterprise-choice-label">Enterprise</InputLabel>
                 <Select
@@ -130,6 +163,11 @@ export default function RolePicker() {
                 </Select>
               </FormControl>
             )}
+            {role==='enterprise' && authorized && <Button type="button" onClick={async()=>{
+              try { await logoutCore(); setNotice('Signed out.'); loadOptions(); }
+              catch(failure) {setError(failure.message);}
+            }}>Sign out of enterprise account</Button>}
+            {role==='creator' && <Button href="/creator/collaborations">Creator collaboration inbox</Button>}
             {role === 'creator' && (
               creators.length > 0 ? (
                 <FormControl fullWidth>
@@ -151,21 +189,18 @@ export default function RolePicker() {
                 <EmptyState title="No creators available" description="Seed the simulation database and retry." />
               )
             )}
-            {role === 'enterprise' && enterprises.length === 0 && (
-              <EmptyState title="No enterprises available" description="Create an enterprise through the API and retry." />
-            )}
-            <Button
+            {role==='enterprise' && notice && <p role="status">{notice}</p>}
+            {role==='enterprise' && !enterprises.length && !error &&
+              <EnterpriseAccess account={account} reload={loadOptions} confirm={setNotice}/>}
+            {!(role==='enterprise' && !enterprises.length) && <Button
               variant="contained"
               size="large"
-              type="submit"
-              disabled={
-                (role === 'enterprise' && enterprises.length === 0)
-                || (role === 'creator' && creators.length === 0)
-              }
+              type="button" onClick={submit}
+              disabled={role==='creator' && !creators.length}
             >
               Continue to {roles.find((item) => item.id === role)?.title}
-            </Button>
-          </form>
+            </Button>}
+          </div>
         )}
       </section>
     </div>

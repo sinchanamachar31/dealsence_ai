@@ -85,6 +85,17 @@ def audit(db, schema, link, action, subject, actor=None, *, notify=True):
         note(db, schema, link["core_account_id"])
 
 
+def effective_status(row, timestamp, *, connected=True):
+    status = row["status"]
+    if row.get("ended_at") is not None or status == "revoked":
+        return "revoked"
+    if status in ("pending", "approved") and row["expires_at"] <= timestamp:
+        return "expired"
+    if not connected and status in ("pending", "approved"):
+        return "disconnected"
+    return status
+
+
 def grant_status(grant, timestamp):
     if grant["ended_at"] is not None:
         return grant["ended_reason"]
@@ -142,7 +153,7 @@ def close_grant(db, schema, link, grant, reason, actor=None):
 def decide(db, schema, link, request_id, actor, approve, history_days):
     request = row(db, select(schema.requests).where(schema.requests.c.id == request_id, schema.requests.c.link_id == link["id"]))
     timestamp = now()
-    if not request or request["status"] != "pending" or request["expires_at"] <= timestamp:
+    if not request or effective_status(request, timestamp) != "pending":
         raise HTTPException(409, "This monitoring request is no longer pending.")
     if approve and history_days != request["history_days"]:
         raise HTTPException(422, "Explicitly confirm the exact historical window offered in the request.")

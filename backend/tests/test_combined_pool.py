@@ -282,7 +282,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
                     "product_description": "Vitamin C serum for sensitive skin.",
                 },
                 "niche": "Beauty & Skincare",
-                "search": "meera.glowlab",
+                "search": "kiara.in.daylight",
                 "page": 1,
                 "page_size": 20,
             },
@@ -290,7 +290,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(filtered.status_code, 200)
         f_data = filtered.json()
         self.assertEqual(f_data["total_eligible"], 1)
-        self.assertEqual(f_data["recommendations"][0]["instagram_handle"], "@meera.glowlab")
+        self.assertEqual(f_data["recommendations"][0]["instagram_handle"], "@kiara.in.daylight")
 
         # 5. Trust Radar & Performance Intelligence work on both IG and Synthetic creators
         syn_id = syn_data["recommendations"][0]["influencer_id"]

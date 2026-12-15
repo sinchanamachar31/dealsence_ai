@@ -1,3 +1,5 @@
+import {recordActivity} from './components/Activity';
+import { Ranking, Autopsy } from './components/MatchInsights';
 import { useEffect, useState } from 'react';
 import { apiUrl } from './api';
 import { profilePath } from './community/navigation';
@@ -40,7 +42,7 @@ function Match({ item, budget }) {
   return <article className="ms-panel ms-match">
     <div className="ms-line">
       <span className="ms-rank">#{item.rank}</span>
-      <div className="ms-person"><h3><a href={profilePath(item.instagram_handle)}>{item.name}</a></h3>
+      <div className="ms-person"><h3><a href={process.env.REACT_APP_SITE === "dealsense" ? "/ai?creator="+encodeURIComponent(item.instagram_handle) : profilePath(item.instagram_handle)}>{item.name}</a></h3>
         {item.instagram_handle} · {item.content_niche}</div>
       <strong>{item.match_score}<small> / 100</small></strong>
     </div>
@@ -49,7 +51,7 @@ function Match({ item, budget }) {
       <span>{item.engagement_rate == null ? 'Engagement unavailable' : item.engagement_rate + '% engagement'}</span>
       <span>{cost == null ? 'Fee unavailable' : 'Est. ₹' + fmt(cost) + (cost <= budget ? ' · within budget' : ' · over budget')}</span>
       <span>{mode[item.matching_mode] || item.matching_mode}</span></div>
-    <details><summary>Match Autopsy</summary>
+    <details><summary>Match Autopsy</summary><Autopsy item={item}/>
       <p>MiniLM similarity {pct(item.semantic_similarity)} · TF-IDF {pct(item.tfidf_similarity)}</p>
       {fields.map(key => <div key={key} className="ms-bar"><span>{key}</span>
         <meter min="0" max="100" aria-label={key} value={item[key + '_score']} />
@@ -91,6 +93,7 @@ export default function Studio() {
       const data = await request('/recommend', { method: 'POST', headers: {
         'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}),
       }, body: JSON.stringify(brief) });
+      recordActivity();
       setRun({ ...data, brief });
     } catch (e) { setError(e.message || 'Recommendation unavailable.'); }
     finally { setBusy(false); }
@@ -98,7 +101,7 @@ export default function Studio() {
 
   return <div className="ms">
     <header><a href="/" className="ms-brand"><span>◈</span> DealSense</a>
-      <nav><a href="/">Community</a><a href="/ai">Intelligence</a><a href="/login">Console</a></nav></header>
+      <nav><a href="/">Workspaces</a><a href="/ai">Intelligence</a><a href="/login">Console</a><a href="/enterprise/studio">Campaign Studio</a></nav></header>
     <main><div className="ms-intro"><div><small>DISCOVERY / 01</small><h1>Match Studio</h1>
       <p>Find simulated creators for your next campaign.</p></div>
       <div className="ms-health" role="status">{info ? <>
@@ -129,7 +132,7 @@ export default function Studio() {
           {run ? <><h2>{run.brief.product_name} · {run.results.length} matches</h2>
             <p>Weighted compatibility out of 100, not a prediction of campaign success.</p>
             {!run.results.length && <p>No eligible creators. Try a broader tier or budget.</p>}
-            {run.results.map(item => <Match key={item.external_creator_id} item={item} budget={run.brief.budget} />)}</> :
+            <Ranking items={run.results}/>{run.results.map(item => <Match key={item.external_creator_id} item={item} budget={run.brief.budget} />)}</> :
             <section className="ms-guide"><small>HOW MATCHING WORKS</small><h2>From a brief to a shortlist</h2>
               <p>MiniLM compares meaning. TF-IDF checks shared terms. Hybrid mode combines them 60/40 before ranking. Each result shows the actual mode used.</p>
               <div className="ms-tags"><span>01 · Profile fit</span><span>02 · Audience</span><span>03 · Budget</span></div></section>}

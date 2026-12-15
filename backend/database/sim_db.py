@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from fastapi import HTTPException, Request
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import JSON, String, create_engine, event, inspect, text
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from backend.database.creator_roster import ROSTER_COLUMNS
 
@@ -150,6 +150,17 @@ def get_sim_db(request: Request):
                 yield session
         except SQLAlchemyError:
             raise HTTPException(status_code=503, detail="PostgreSQL foundation query failed.") from None
+        return
+    runtime = getattr(request.app.state, "audience_runtime", None)
+    if runtime is not None:
+        db = Session(runtime.engine)
+        try:
+            yield db
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
         return
     db = SessionLocal()
 

@@ -61,7 +61,7 @@ def client(tmp_path: Path):
     # Do not enter TestClient as a context manager here.
     # This prevents the application's real database lifespan
     # initialization from running during these isolated tests.
-    test_client = TestClient(app)
+    test_client = TestClient(app, base_url="http://127.0.0.1:3304")
 
     try:
         yield test_client
@@ -131,7 +131,37 @@ def test_match_feedback_rejects_inactive_creator():
                for condition in sim_query.filter.call_args.args)
 
 
-def test_enterprise_creation(client):
+@pytest.fixture
+def enterprise_client(client, tmp_path, monkeypatch):
+    import secrets
+    import sqlite3
+    from backend.database.audience_runtime import AudienceRuntime, sqlite_engine
+    from backend.database.audience_schema import AudienceSchema
+    from backend.scripts.phase1_migrate import CORE, REQUESTS
+    from backend.tests.test_audience_milestone import HEADERS, register
+
+    with sqlite3.connect(":memory:") as migration:
+        migration.execute("ATTACH DATABASE ? AS core", (str(tmp_path / "test_core.db"),))
+        for sql in CORE + REQUESTS:
+            migration.execute(sql)
+    migration.close()
+    engine = sqlite_engine(tmp_path / "test_sim.db")
+    schema = AudienceSchema()
+    schema.metadata.create_all(engine, tables=schema.tables)
+    runtime = AudienceRuntime(engine, secrets.token_bytes(32), [HEADERS["Origin"]], loopback_http=True)
+    monkeypatch.setattr(app.state, "audience_runtime", runtime, raising=False)
+    client.headers.update(HEADERS)
+    assert client.get("/api/enterprise/enterprises").status_code == 401
+    result = register(client, "core", "enterprise.tester", "enterprise")
+    client.headers["X-CSRF-Token"] = result.json()["csrf"]
+    try:
+        yield client
+    finally:
+        engine.dispose()
+
+
+def test_enterprise_creation(enterprise_client):
+    client = enterprise_client
     response = client.post(
         "/api/enterprise/enterprises",
         json={
@@ -147,7 +177,8 @@ def test_enterprise_creation(client):
     assert response.json()["company_name"] == "Test Brand"
 
 
-def test_promotion_creation(client):
+def test_promotion_creation(enterprise_client):
+    client = enterprise_client
     enterprise = client.post(
         "/api/enterprise/enterprises",
         json={

@@ -8,7 +8,29 @@ import useApiData from '../../hooks/useApiData';
 import { useSession } from '../../context/SessionContext';
 import { formatCurrency } from '../../utils/format';
 
-export default function OffersPage() {
+export default function OffersPage({restricted,runtime}) {
+  return runtime?.audience_runtime ? <LinkedOffers/> : <LegacyOffers restricted={restricted}/>;
+}
+
+function LinkedOffers() {
+  const {session}=useSession();
+  const {data,error,loading,retry}=useApiData('/api/enterprise/assignments');
+  if(loading) return <LoadingSkeleton rows={3}/>;
+  const offers=(data||[]).filter(row=>row.sim_creator_id===session.creatorId);
+  return <Stack spacing={2}><h1>Promotion offers</h1>
+    <ErrorBanner error={error} onRetry={retry}/>
+    {!offers.length && <p>No visible offers. Sign in with the linked creator account in the AI workspace.</p>}
+    {offers.map(row=><Card key={row.id}><CardContent>
+      <h2>{row.company_name} · {row.product_name}</h2>
+      <p>{row.status} · {formatCurrency(row.proposed_fee)} · {row.commission_pct}% commission · Brief {row.brief_version}</p>
+      {row.status==='proposed' && ['accepted','rejected'].map(status=><Button key={status} onClick={()=>
+        apiPost('/api/enterprise/assignments/'+row.id+'/transition',{status}).then(()=>retry()).catch(()=>{})}>
+        {status==='accepted'?'Accept':'Reject'}</Button>)}
+    </CardContent></Card>)}
+  </Stack>;
+}
+
+function LegacyOffers({restricted}) {
   const { session } = useSession();
   const { data: listings, loading: listingsLoading, error: listingsError, retry } = useApiData(
     '/api/enterprise/creators?limit=200',
@@ -80,7 +102,7 @@ export default function OffersPage() {
               {promotion.compensation_model} · {promotion.commission_pct}% commission
             </Typography>
           </CardContent>
-          <CardActions sx={{ px: 2, pb: 2 }}>
+          {restricted ? <p>Offer responses are unavailable in this mode.</p> : <CardActions sx={{ px: 2, pb: 2 }}>
             <Button
               variant="contained"
               onClick={() => respond('accept')}
@@ -96,7 +118,7 @@ export default function OffersPage() {
             >
               Decline
             </Button>
-          </CardActions>
+          </CardActions>}
         </Card>
       )}
     </>

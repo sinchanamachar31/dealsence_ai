@@ -1,3 +1,4 @@
+import Lens from '../Lens';
 import React, { useState } from 'react';
 import { optimizeCampaign } from '../../api';
 import { Avatar } from '../../community/media';
@@ -396,6 +397,7 @@ function CampaignOptimizerView({
             )}
           </div>
 
+          {!!allocations.length && <Lens title="Budget allocation" data={allocations.map(x=>({label:x.instagram_handle,share:x.budget_share_pct,match:x.recommendation_score,note:x.content_niche}))} series={{share:"Budget %",match:"Match / 100"}}/>}
           {allocations.length === 0 ? (
             <div className="sim-empty-state">
               <h3>No feasible creator combination</h3>

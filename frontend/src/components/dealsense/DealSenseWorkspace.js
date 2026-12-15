@@ -1,3 +1,6 @@
+import { Dialog, DialogContent, Button } from '@mui/material';
+import ContentInsights from '../ContentInsights';
+import { apiGet } from '../../api/client';
 import React, { useEffect, useState } from 'react';
 import { creatorReference } from './dsFormatters';
 import './dealsense.css';
@@ -23,8 +26,20 @@ function DealSenseWorkspace({
   initialSubTab = 'recommendations',
   initialCreatorHandle = '',
 }) {
+  const [profile,show] = useState(null);
+  const inspectProfile = async ref => {
+    const handle = typeof ref === 'string' ? ref : ref.handle || ref.instagram_handle;
+    show({loading:true});
+    try { const creator = await apiGet("/api/sim/creators/"+encodeURIComponent(handle)); show(prev=>prev ? {creator} : null); }
+    catch (e) { show(prev=>prev ? {error:e.message} : null); }
+  };
+  const openProfile = process.env.REACT_APP_SITE === 'dealsense' ? inspectProfile : onOpenProfile || inspectProfile;
   const [activeSubTab, setActiveSubTab] = useState(initialSubTab);
   const [brief, setBrief] = useState({ ...DEFAULT_PRODUCT_BRIEF });
+  useEffect(()=>{
+    const ref = new URLSearchParams(window.location.search).get("creator");
+    if (ref && process.env.REACT_APP_SITE === "dealsense") inspectProfile(ref);
+  },[]);
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState('');
 
@@ -82,16 +97,19 @@ function DealSenseWorkspace({
   };
 
   const handleSelectForCompare = (handleOrId) => {
-    if (!compareCreatorA || compareCreatorA === handleOrId) {
-      setCompareCreatorA(handleOrId);
-    } else if (!compareCreatorB || compareCreatorB !== compareCreatorA) {
-      setCompareCreatorB(handleOrId);
-    }
+    if (compareCreatorB === handleOrId) setCompareCreatorB(compareCreatorA);
+    setCompareCreatorA(handleOrId);
     setActiveSubTab('comparison');
   };
 
   return (
     <section className="ds-workspace" aria-label="DealSense AI workspace">
+      <Dialog open={!!profile} onClose={()=>show(null)} fullWidth maxWidth="md">
+        <DialogContent>{profile?.loading && 'Loading profile…'}{profile?.error && <p role="alert">{profile.error}</p>}
+          {profile?.creator && <><h2>{profile.creator.display_name}</h2><p>{profile.creator.bio}</p><ContentInsights creator={profile.creator}/></>}
+          <Button onClick={()=>show(null)}>Close</Button>
+        </DialogContent>
+      </Dialog>
       <header className="ds-hero">
         <div>
           <span className="sim-eyebrow">DEALSENSE AI INTELLIGENCE SUITE</span>
@@ -143,7 +161,7 @@ function DealSenseWorkspace({
           creators={creators}
           brief={brief}
           onBriefChange={setBrief}
-          onOpenProfile={onOpenProfile}
+          onOpenProfile={openProfile}
           onInspectPerformance={handleInspectPerformance}
           onInspectTrust={handleInspectTrust}
           onSelectForCompare={handleSelectForCompare}
@@ -157,7 +175,7 @@ function DealSenseWorkspace({
           onBriefChange={setBrief}
           initialHandleOrId={selectedCreatorId}
           initialCandidateSource={selectedCandidateSource}
-          onOpenProfile={onOpenProfile}
+          onOpenProfile={openProfile}
           onInspectTrust={(handle) => handleInspectTrust(handle, null)}
         />
       )}
@@ -167,7 +185,7 @@ function DealSenseWorkspace({
           creators={creators}
           initialHandleOrId={selectedCreatorId}
           initialRecommendationItem={selectedTrustCreator}
-          onOpenProfile={onOpenProfile}
+          onOpenProfile={openProfile}
           onInspectPerformance={handleInspectPerformance}
         />
       )}
@@ -189,7 +207,7 @@ function DealSenseWorkspace({
           creators={creators}
           brief={brief}
           onBriefChange={setBrief}
-          onOpenProfile={onOpenProfile}
+          onOpenProfile={openProfile}
           onInspectPerformance={handleInspectPerformance}
           onInspectTrust={(handle) => handleInspectTrust(handle, null)}
         />

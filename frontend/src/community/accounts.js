@@ -1,7 +1,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiUrl } from '../api';
-import { Link } from './navigation';
 
 const Accounts = createContext({ available: false, sessions: {} });
 const renewals = new Map();
@@ -114,72 +113,57 @@ export function useAccountResource(path, platform = 'social') {
   return { data: resource?.path === path ? resource.value : null, error, reload };
 }
 
-function LinkCreator({ core, social }) {
-  const canLink = core?.role === 'creator' && social?.role === 'creator';
+function LinkCreator({ core }) {
   const { request } = useAccounts();
-  const profiles = useAccountResource(canLink ? '/api/accounts/social/profiles/owned' : null);
   const links = useAccountResource(core?.role === 'creator' ? '/api/accounts/core/creator-links' : null, 'core');
-  const [selected, setSelected] = useState('');
-  const [password, setPassword] = useState('');
-  const [challenge, setChallenge] = useState(null);
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
-  useEffect(() => {
-    setChallenge(null);
-    setPassword('');
-  }, [social?.id, core?.id]);
 
-  async function link(event) {
-    event.preventDefault();
+  async function connect() {
     setPending(true);
     setNotice('');
     try {
-      if (!challenge) {
-        const id = Number(selected || profiles.data?.[0]?.id);
-        const proof = await request('core', '/api/accounts/link/start', {
-          method: 'POST', body: { creator_id: id, password },
-        });
-        setChallenge(proof);
-      } else {
-        await request('social', '/api/accounts/link/confirm', {
-          method: 'POST', body: { challenge: challenge.challenge },
-        });
-        setChallenge(null);
-        setNotice('Creator profile linked. Monitoring is disabled.');
-        links.reload();
-      }
+      const proof = await request('core', '/api/oauth/authorization/start', { method: 'POST' });
+      window.location.assign(proof.authorization_url);
     } catch (error) {
       setNotice(error.message);
     } finally {
-      setPassword('');
+      setPending(false);
+    }
+  }
+
+  async function revoke(creatorId) {
+    setPending(true);
+    setNotice('');
+    try {
+      await request('core', '/api/oauth/revoke', {
+        method: 'POST',
+        body: { creator_id: creatorId },
+      });
+      setNotice('Instagram access revoked.');
+      links.reload();
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
       setPending(false);
     }
   }
 
   if (core?.role !== 'creator') return null;
   return <section className="community-account-panel" aria-labelledby="linked-profiles">
-    <h3 id="linked-profiles">Linked social profiles</h3>
-    {!!links.data?.length && <ul>{links.data.map((item) => <li key={item.creator_id}>{item.handle} · Monitoring disabled</li>)}</ul>}
-    {!canLink ? <p><Link to="/profile">Sign in to your social creator account</Link> to link a profile.</p>
-      : <form onSubmit={link}>
-        {challenge ? <p>Approve linking {profiles.data?.find((profile) => profile.id === challenge.creator_id)?.handle}
-          {' '}to the DealSense account @{core.username}. Monitoring remains disabled.</p>
-          : <>
-            <label>Social profile<select value={selected || profiles.data?.[0]?.id || ''}
-              onChange={(event) => setSelected(event.target.value)} required>
-              {(profiles.data || []).map((profile) => <option key={profile.id} value={profile.id}>{profile.handle}</option>)}
-            </select></label>
-            <label>DealSense password<input type="password" value={password}
-              onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
-          </>}
-        <div className="community-account-actions">
-          <button className="community-secondary" disabled={pending || !profiles.data?.length}>
-            {challenge ? 'Approve link as social creator' : 'Start creator link'}
-          </button>
-          {challenge && <button type="button" className="community-secondary" onClick={() => setChallenge(null)}>Cancel</button>}
-        </div>
-      </form>}
-    {(notice || profiles.error || links.error) && <p role="status">{notice || profiles.error || links.error}</p>}
+    <h3 id="linked-profiles">Registered Instagram creators</h3>
+    {!!links.data?.length && <ul>{links.data.map((item) => <li key={item.creator_id}>
+      {item.handle} · Connected
+      <button type="button" className="community-secondary" disabled={pending}
+        onClick={() => revoke(item.creator_id)}>Disconnect</button>
+    </li>)}</ul>}
+    {!links.data?.length && <p>No Instagram account has been authorized yet.</p>}
+    <div className="community-account-actions">
+      <button type="button" className="community-secondary" disabled={pending} onClick={connect}>
+        Connect Instagram Account
+      </button>
+    </div>
+    {(notice || links.error) && <p role="status">{notice || links.error}</p>}
   </section>;
 }
 
@@ -227,14 +211,15 @@ export function AccountPanel({ platform }) {
       </>}
       <div className="community-account-actions">
         <button className="community-secondary" disabled={pending}>{session ? 'Sign out'
-          : action === 'login' ? 'Sign in' : 'Register'}</button>
+          : action === 'login' ? 'Sign in' : core ? 'Register as Creator' : 'Register'}</button>
         {!session && <button type="button" className="community-secondary" onClick={() => {
           setAction(action === 'login' ? 'register' : 'login');
           setError('');
-        }}>{action === 'login' ? 'Create an account' : 'Use an existing account'}</button>}
+        }}>{action === 'login' ? core ? 'Register as Creator' : 'Create an account'
+          : 'Use an existing account'}</button>}
       </div>
     </form>
     {error && <p role="alert">{error}</p>}
-    {core && <LinkCreator core={session} social={sessions.social} />}
+    {core && <LinkCreator core={session} />}
   </section>;
 }

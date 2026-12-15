@@ -1,3 +1,5 @@
+import {recordActivity} from '../Activity';
+import { Autopsy, Ranking } from '../MatchInsights';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCreatorRecommendations } from '../../api';
 import { Avatar } from '../../community/media';
@@ -94,6 +96,7 @@ function RecommendationsView({
         if (seq !== requestSeqRef.current) {
           return;
         }
+        recordActivity();
         setResult(data);
         setExpandedAutopsy({});
       } catch (err) {
@@ -215,7 +218,7 @@ function RecommendationsView({
   const duplicateCount = poolSummary.duplicate_count ?? 0;
 
   return (
-    <div className="ds-list">
+    <div className={recommendations.length ? "studio-layout" : "ds-list"}>
       <form className="ds-card" onSubmit={handleSubmit}>
         <ProductBriefForm brief={brief} onChange={onBriefChange} />
 
@@ -382,6 +385,7 @@ function RecommendationsView({
         </div>
       </form>
 
+      {loading && <div role="status" className="engine-progress">Evaluating creator profiles…</div>}
       {error && (
         <div className="ds-banner-error" role="alert">
           {error}
@@ -389,7 +393,7 @@ function RecommendationsView({
       )}
 
       {result && (
-        <>
+        <div className="ds-list studio-results">
           <div className="ds-card">
             <div className="ds-card-header">
               <div>
@@ -520,7 +524,7 @@ function RecommendationsView({
                 const avatarCreator = origin.tone === 'simulated' ? resolveAiCreatorAvatar(creators, rec) : null;
 
                 return (
-                  <article className="ds-card" key={rec.influencer_id || rec.instagram_handle}>
+                  <article className="ds-card" style={{animationDelay:Math.min(idx,8)*55+"ms"}} key={rec.influencer_id || rec.instagram_handle}>
                     <div className="ds-creator-header">
                       <div>
                         <div className="ds-creator-title">
@@ -589,6 +593,7 @@ function RecommendationsView({
 
                     {isExpanded && (
                       <div className="ds-autopsy">
+                        <Autopsy item={rec}/>
                         <div className="ds-grid-2">
                           <div>
                             <h4>Match Autopsy — Primary Drivers</h4>
@@ -698,8 +703,9 @@ function RecommendationsView({
               )}
             </div>
           )}
-        </>
+        </div>
       )}
+      {!!recommendations.length && <Ranking items={recommendations}/>}
     </div>
   );
 }

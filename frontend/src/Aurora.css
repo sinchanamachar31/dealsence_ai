@@ -1,0 +1,148 @@
+
+@keyframes drift { to { background-position: 48px 48px; } }
+@keyframes reveal { from { opacity:0; transform:translateY(12px) } }
+@keyframes glow { to { transform:translate(15vw,7vh) scale(1.15) } }
+.role-picker-shell,.role-layout,.ms {
+  color:#f5f6ff; background:radial-gradient(ellipse at 12% 0%,#211846,transparent 58%),#070a17;
+  font-family:Inter,"Segoe UI",sans-serif;min-height:100vh
+}
+.role-picker-shell { isolation:isolate;position:relative;overflow:hidden;padding:clamp(16px,5vw,72px);
+ background-image:linear-gradient(#c0caff08 1px,transparent 1px),linear-gradient(90deg,#c0caff08 1px,transparent 1px);background-size:48px 48px;animation:drift 24s linear infinite }
+.role-picker-shell::before,.role-picker-shell::after {content:"";position:absolute;z-index:-1;opacity:.74;filter:none;width:65vw;height:65vw;top:-22vw;left:-14vw;background:radial-gradient(#753de964,transparent 68%);animation:glow 11s ease-in-out infinite alternate}
+.role-picker-shell::after {inset:auto -8vw -32vw auto;background:radial-gradient(#147cb652,transparent 68%);animation-direction:alternate-reverse}
+.role-picker-shell .role-picker-card {width:min(1020px,100%);max-width:none;backdrop-filter:none;background:none;border:none;box-shadow:none;padding:0}
+.role-picker-card .brand-lockup,.role-picker-intro {justify-content:center;text-align:center;color:white}
+.role-picker-intro {margin:38px auto;animation:reveal .65s}
+.role-picker-intro h1 {font-size:clamp(34px,5vw,62px);letter-spacing:-.05em;line-height:1.12;color:#f7f6ff;margin:12px auto}
+.role-picker-form .role-card {--tone:#b79aff;position:relative;border-radius:24px;color:white;background:linear-gradient(150deg,#242542aa,#101327dd);border:1px solid #bcbaff35;padding:28px;animation:reveal .55s backwards;transition:.3s;backdrop-filter:blur(20px)}
+.role-card:nth-child(2){--tone:#50e4fa;animation-delay:.09s}
+.role-card:nth-child(3){--tone:#ffa0d4;animation-delay:.18s}
+.role-picker-form .role-card:is(:hover,[aria-pressed=true]) {transform:translateY(-5px);border-color:var(--tone);box-shadow:0 12px 48px color-mix(in srgb,var(--tone) 16%,transparent),inset 0 0 44px color-mix(in srgb,var(--tone) 10%,transparent)}
+.role-card__step {float:right;color:var(--tone);font:14px monospace}
+.role-card__icon {display:grid;place-items:center;width:58px;height:58px;background:#ffffff09;color:var(--tone);border-radius:17px;margin-bottom:28px}
+.role-card strong {font-size:24px}
+.role-picker-intro p,.role-card p {color:#bac4de;line-height:1.6}
+.role-picker-form>.MuiFormControl-root,.role-picker-form>.MuiButton-root {width:min(100%,480px);justify-self:center;min-height:52px}
+.role-picker-form>.MuiButton-root,.brand-mark {background:linear-gradient(110deg,#7040dc,#515adc);color:white}
+
+.role-layout {transition:grid-template-columns .3s}
+.role-layout.folded {grid-template-columns:0 minmax(0,1fr)}
+.role-sidebar {min-width:0;overflow:auto;transition:opacity .22s}
+.folded .role-sidebar {opacity:0;overflow:hidden;padding:0}
+.ds-search,.lens select,.lens input {border:1px solid #a5aff938;border-radius:12px;padding:12px;background:#10152c;color:#eef1ff;max-width:100%;margin:6px 0 16px}
+.role-header-actions {margin-left:auto}
+.role-header .MuiButton-root {color:#cebdff;min-width:36px}
+.sidebar-link.active {box-shadow:inset 3px 0 #a484ff;animation:reveal .28s}
+.workspace-content,.premium-panel,.MuiDialog-paper,.ds-workspace [role=tabpanel],details[open]>:not(summary) {animation:reveal .4s backwards}
+.premium-panel,.premium-metric {min-width:0;transition:transform .25s,border-color .3s;backdrop-filter:blur(14px)}
+.premium-panel:hover,.premium-metric:hover {border-color:#9975ff85}
+.premium-metric:hover {transform:translateY(-3px)}
+.premium-panel,.premium-page-intro,.premium-data-row {overflow-wrap:anywhere}
+.role-card p {font-size:15px}
+:focus-visible {outline:3px solid #49dcff;outline-offset:3px}
+@media(max-width:800px){
+.role-layout,.role-layout.folded {display:block}
+.folded .role-sidebar {display:none}
+.role-header {flex-wrap:wrap;gap:4px;align-items:center}
+.role-header-actions {flex-direction:row;flex-wrap:wrap}
+.role-card-grid {grid-template-columns:1fr}
+.role-picker-form .role-card {min-height:0;padding:18px}
+.role-card__icon {float:left;margin:0 15px 24px 0}
+.role-card p {max-width:none;font-size:13px}
+.role-picker-intro {margin:18px auto}
+}
+
+.lens {min-width:0;max-width:100%;color:#e8eeff;font:14px/1.5 "Segoe UI",sans-serif;padding:12px 0}
+.lens h3 {margin:0 0 10px;font-size:16px;color:#eeeaff}
+.lens button,.lens summary {background:#10162a;color:#d9e5ff;padding:7px 11px;border:1px solid #a5baff32;border-radius:10px;cursor:pointer;font:inherit;margin:3px;transition:.22s}
+.lens button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+.lens button:hover,.lens summary:hover {background:#312850}
+.lens-legend {display:flex;flex-wrap:wrap}
+.lens-evidence,.MuiDialog-paper .lens-evidence {display:grid;gap:6px;background:#10152af5;border:1px solid #8176d396;border-radius:14px;padding:14px;color:#e7edff;white-space:pre-line;max-width:min(340px,70vw);font:13px/1.5 "Segoe UI",sans-serif;overflow-wrap:anywhere;box-shadow:0 16px 48px #03051860}
+.lens-evidence strong {color:#bfaaff}
+.lens .recharts-tooltip-wrapper {z-index:4}
+.lens .recharts-wrapper {cursor:pointer}
+.premium-grid-2>*,.premium-grid-3>* {min-width:0}
+
+.ds-workspace,.ms.ms,.community-workspace:has(.ds-workspace) {color-scheme:dark;color:#eef0ff;font-family:Inter,"Segoe UI",sans-serif;--ink:#f5f6ff;--green:#62ddec;--border:#b1beff27}
+.community-workspace:has(.ds-workspace),.ms.ms {background:radial-gradient(ellipse at top left,#241d48,transparent 54%),#080b19}
+.community-workspace:has(.ds-workspace) :is(.community-workspace-header,.community-account-panel),.ms :is(header,.ms-panel,.ms-guide),.ds-workspace :is(.ds-card,.ds-hero,.ds-subtabs),.premium-panel {
+  background:linear-gradient(128deg,#171d36ef,#0e1327ed);border:1px solid #9eaaff29;box-shadow:0 18px 50px #05061838;backdrop-filter:blur(18px);color:#edf1ff;border-radius:20px;min-width:0
+}
+.ds-workspace {min-width:0;overflow-wrap:anywhere}
+.ds-workspace .ds-hero {background:radial-gradient(ellipse at top right,#433170,transparent 68%),linear-gradient(115deg,#171c3a,#121933)}
+.ds-workspace :is(.ds-hero h1,.ds-card h2,.ds-card h3,.ds-card h4,.ds-card strong,.ds-field label,.ds-checkbox,.ds-bar-label,.ds-bullet-list),.ms.ms label {font-family:inherit;color:#ecefff}
+.ds-workspace :is(.ds-muted,.ds-hero p,.ds-kpi span,.ds-kpi small,.ds-score-box span,.ds-page-indicator),.ms.ms :is(p,.ms-health,.ms-person,.ms-line) {color:#b8c3dd}
+.ds-workspace .sim-eyebrow,.premium-eyebrow {color:#b89fff;font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.13em}
+.ds-workspace :is(.ds-chip-btn,.ds-subtab,.sim-button),.ms.ms button {font:600 13px "Segoe UI",sans-serif;background:#202944;border:1px solid #a5bafd32;color:#d3def8;border-radius:12px;padding:10px 14px;transition:.25s;cursor:pointer}
+.ds-workspace :is(.is-active,.sim-button--primary),.ms.ms form button {background:linear-gradient(110deg,#8046e2,#5157d9);color:white;box-shadow:0 5px 25px #8454ee26}
+.ds-workspace button:hover,.ms button:hover {transform:translateY(-2px);border-color:#b197ff}
+.ds-workspace button:disabled {opacity:.6;cursor:wait}
+.ds-workspace :is(.ds-tag,.ds-kpi,.ds-score-box,.ds-bar-item,.ds-autopsy,.ds-banner-note,.ds-badge),.ms.ms :is(.ms-tags span,.ms-bar,.ms-match details,.ms-rank) {color:#d1d6f3;background:#969df210;border-color:#adb7ff29}
+.ds-workspace .ds-badge--low {color:#64f2c6}
+.ds-workspace .ds-badge--moderate {color:#ffcd86}
+.ds-workspace :is(.ds-badge--high,.ds-banner-error) {color:#ffa1c1;background:#fd608619}
+.ds-workspace .ds-score-box strong {color:#70deff}
+.ds-workspace :is(.ds-field input,.ds-field textarea,.ds-field select),.ms.ms :is(input,textarea,select) {color:#f1f4ff;background:#0b1024;border-color:#9ca9ea45;max-width:100%}
+.ds-workspace :is(.ds-delta-track,.ds-bar-track) {background:#293351}
+.ds-workspace .ds-bar-fill {background:linear-gradient(90deg,#9956ea,#42dbe9)}
+.ds-workspace .ds-card,.ms-panel,.premium-metric {animation:reveal .45s backwards;transition:border-color .25s,box-shadow .25s}
+.ds-workspace article.ds-card:hover,.ms-panel:hover {border-color:#9877ff83;box-shadow:0 8px 36px #6941f520}
+.ds-workspace .ds-list,.ds-workspace .ds-card,.ds-workspace .ds-field,.studio-layout>* {min-width:0}
+.ds-workspace summary,.premium-panel summary {cursor:pointer;padding:8px;color:#c6b3ff}
+.audit-grid,.studio-layout {display:grid;gap:18px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.audit-grid meter {width:100%;accent-color:#b087ff;display:block}
+.ds-card,.ms-match {container-type:inline-size}
+@container (min-width:690px){.audit-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:650px){
+.ds-workspace :is(.ds-form-grid,.ds-summary-strip,.ds-grid-2,.ds-grid-3,.ds-bar-grid){grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))!important}
+.ds-workspace .ds-creator-header {flex-wrap:wrap}
+}
+@media(min-width:1270px){
+.studio-layout {grid-template-columns:minmax(265px,26%) minmax(0,1fr) minmax(250px,24%)}
+.studio-layout>form,.studio-layout>.rank-insights {position:sticky;top:86px;max-height:calc(100vh - 100px);overflow:auto;scrollbar-width:thin}
+.studio-layout>.rank-insights {grid-column:3;grid-row:1}
+.studio-results {grid-column:2;grid-row:1}
+.studio-layout>.ds-banner-error,.studio-layout>.engine-progress {grid-column:1/-1}
+}
+@media(max-width:1269px){.studio-layout>.rank-insights {grid-row:2}}
+.engine-progress {padding:16px;border-radius:14px;background:linear-gradient(100deg,#191734,#47357f,#191734);background-size:200%;animation:pulse-shift 1.6s infinite alternate}
+@keyframes pulse-shift {to{background-position:100%}}
+@media(max-width:700px){
+.ds-workspace .ds-subtabs {display:grid;grid-template-columns:1fr 1fr}
+.ds-workspace .ds-subtab {padding:9px;font-size:12px}
+.ds-workspace .ds-card {padding:14px}
+.ds-workspace :is(.ds-grid-2,.ds-grid-3),.premium-grid-2,.premium-grid-3 {grid-template-columns:minmax(0,1fr)}
+.premium-data-row,.ds-workspace .ds-btn-group {flex-wrap:wrap}
+}
+@media print {
+.role-layout,.premium-report,.premium-report * {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.role-layout {display:block;background:#080b19!important}
+.premium-report .premium-metric,.premium-report .premium-panel {background:#161e35;color:white;break-inside:avoid}
+.premium-report :is(h2,strong) {color:white}
+.premium-report summary {display:none}
+}
+
+.ds-workspace .ds-badge {white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.ds-workspace :is(.ds-creator-header,.ds-kpi,.ds-creator-title,.ds-tags)>* {min-width:0;max-width:100%}
+.ds-workspace .ds-delta-row strong {color:#ceaaff!important}
+.lens .recharts-tooltip-wrapper {pointer-events:none}
+.content-grid button.panel {text-align:left;color:#eff3ff;cursor:pointer}
+.content-grid button.panel:hover {border-color:#9c8aff;transform:translateY(-2px)}
+
+.workspace-content .ds-hero {padding:14px 20px}
+.workspace-content .ds-hero>div:first-child {display:none}
+.workspace-content .ds-hero .ds-health-pills {justify-content:flex-start}
+.premium-report .premium-panel {margin-bottom:20px}
+.premium-panel {margin-block:10px}
+.premium-panel .premium-panel {margin:0}
+.ds-workspace .ds-list {animation:reveal .3s both}
+.lens button:disabled {cursor:default}
+@media print {
+  .premium-report .lens details,.premium-report .lens button[aria-pressed=false] {display:none}
+  .premium-report .premium-panel {backdrop-filter:none}
+  .premium-report .premium-panel p {color:#dee7fa}
+}
+
+.print-count {display:none}
+@media print {.screen-count {display:none}.print-count {display:inline}}

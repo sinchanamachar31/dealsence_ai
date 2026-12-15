@@ -35,7 +35,7 @@ export default function AssignPromotionDialog({
     }
     const fee = Number(agreedFee);
     if (!Number.isFinite(fee) || fee < 0) {
-      setError('Agreed fee must be a non-negative number.');
+      setError('Proposed fee must be a non-negative number.');
       return;
     }
     setSaving(true);
@@ -44,10 +44,10 @@ export default function AssignPromotionDialog({
       await apiPost(`/api/enterprise/creators/${creator.sim_creator_id}/assign-promotion`, {
         enterprise_id: targetEnterpriseId,
         promotion_id: Number(promotionId),
-        agreed_fee: fee,
-        promotion_status: 'assigned',
+        proposed_fee: fee,
+        promotion_status: 'proposed',
       });
-      notifyToast('Creator assigned to the promotion.', 'success');
+      notifyToast('Proposal sent for creator review.', 'success');
       onAssigned();
     } catch (requestError) {
       setError(requestError.message);
@@ -81,7 +81,7 @@ export default function AssignPromotionDialog({
               <TextField
                 required
                 type="number"
-                label="Agreed fee"
+                label="Proposed fee"
                 value={agreedFee}
                 onChange={(event) => setAgreedFee(event.target.value)}
                 inputProps={{ min: 0, step: '0.01' }}
