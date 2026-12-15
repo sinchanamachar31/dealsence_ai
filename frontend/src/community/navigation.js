@@ -1,3 +1,4 @@
+import { platformDestination } from '../platformMode';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 export const Navigation = createContext(null);
@@ -39,9 +40,10 @@ export function useNavigationState() {
 
 export function Link({ to, overlay = false, onClick, children, ...props }) {
   const { go } = useContext(Navigation);
-  return <a href={to} {...props} onClick={(event) => {
+  const destination = platformDestination(to);
+  return <a href={destination} {...props} onClick={(event) => {
     onClick?.(event);
-    if (!event.defaultPrevented && event.button === 0 && !event.metaKey &&
+    if (destination === to && !event.defaultPrevented && event.button === 0 && !event.metaKey &&
         !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       go(to, { overlay, origin: event.currentTarget });
@@ -51,8 +53,17 @@ export function Link({ to, overlay = false, onClick, children, ...props }) {
 
 export function parseRoute(pathname) {
   const clean = pathname.replace(/\/+$/, '') || '/';
-  const pages = { '/': 'home', '/search': 'search', '/explore': 'explore', '/reels': 'reels', '/profile': 'guest', '/ai': 'ai' };
+  const pages = { '/': 'home', '/community': 'home', '/search': 'search', '/explore': 'explore', '/reels': 'reels', '/profile': 'guest', '/login': 'guest', '/ai': 'ai' };
   if (Object.prototype.hasOwnProperty.call(pages, clean)) return { name: pages[clean] };
+  if (clean === '/dealsense' || clean.startsWith('/dealsense/')) {
+    const [screen = 'landing', section, extra] = clean.split('/').slice(2);
+    if (!extra && (
+      (['landing', 'login'].includes(screen) && !section) ||
+      (screen === 'register' && (!section || ['creator', 'enterprise'].includes(section))) ||
+      ['creator', 'enterprise'].includes(screen)
+    )) return { name: 'platform', screen, section };
+    return { name: 'platform', screen: 'missing' };
+  }
   const workspace = clean.match(/^\/ai\/(trust|performance)\/([^/]+)$/);
   if (workspace) {
     try { return { name: 'ai', subTab: workspace[1], key: decodeURIComponent(workspace[2]) }; }

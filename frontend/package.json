@@ -18,6 +18,10 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "start:instagram": "node scripts/run-platform.cjs social start",
+    "start:dealsense": "node scripts/run-platform.cjs core start",
+    "build:instagram": "node scripts/run-platform.cjs social build",
+    "build:dealsense": "node scripts/run-platform.cjs core build",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

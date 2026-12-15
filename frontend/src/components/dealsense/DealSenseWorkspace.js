@@ -22,6 +22,8 @@ function DealSenseWorkspace({
   onOpenProfile,
   initialSubTab = 'recommendations',
   initialCreatorHandle = '',
+  embedded = false,
+  onSubTabChange,
 }) {
   const [activeSubTab, setActiveSubTab] = useState(initialSubTab);
   const [brief, setBrief] = useState({ ...DEFAULT_PRODUCT_BRIEF });
@@ -30,7 +32,7 @@ function DealSenseWorkspace({
 
   // Cross-tab context state
   const [selectedCreatorId, setSelectedCreatorId] = useState(
-    initialCreatorHandle || creatorReference(creators[0]) || ''
+    initialCreatorHandle || (embedded ? '' : creatorReference(creators[0]) || '')
   );
   const [selectedCandidateSource, setSelectedCandidateSource] = useState('combined');
   const [selectedTrustCreator, setSelectedTrustCreator] = useState(null);
@@ -51,6 +53,7 @@ function DealSenseWorkspace({
   }, [initialCreatorHandle]);
 
   useEffect(() => {
+    if (embedded) return undefined;
     let active = true;
     fetchAiHealth(false)
       .then((data) => {
@@ -67,18 +70,23 @@ function DealSenseWorkspace({
     return () => {
       active = false;
     };
-  }, []);
+  }, [embedded]);
+
+  function selectView(value) {
+    setActiveSubTab(value);
+    onSubTabChange?.(value);
+  }
 
   const handleInspectPerformance = (creatorIdOrHandle, source = 'combined') => {
     setSelectedCreatorId(creatorIdOrHandle);
     setSelectedCandidateSource(source || 'combined');
-    setActiveSubTab('performance');
+    selectView('performance');
   };
 
   const handleInspectTrust = (handleOrId, recommendationItem = null) => {
     setSelectedCreatorId(handleOrId);
     setSelectedTrustCreator(recommendationItem);
-    setActiveSubTab('trust');
+    selectView('trust');
   };
 
   const handleSelectForCompare = (handleOrId) => {
@@ -87,12 +95,12 @@ function DealSenseWorkspace({
     } else if (!compareCreatorB || compareCreatorB !== compareCreatorA) {
       setCompareCreatorB(handleOrId);
     }
-    setActiveSubTab('comparison');
+    selectView('comparison');
   };
 
   return (
     <section className="ds-workspace" aria-label="DealSense AI workspace">
-      <header className="ds-hero">
+      {!embedded && <header className="ds-hero">
         <div>
           <span className="sim-eyebrow">DEALSENSE AI INTELLIGENCE SUITE</span>
           <h1>Creator Intelligence &amp; Campaign Planner</h1>
@@ -121,9 +129,9 @@ function DealSenseWorkspace({
             <span className="ds-badge ds-badge--neutral">Checking AI status...</span>
           )}
         </div>
-      </header>
+      </header>}
 
-      <nav className="ds-subtabs" role="tablist" aria-label="DealSense AI tools">
+      {!embedded && <nav className="ds-subtabs" role="tablist" aria-label="DealSense AI tools">
         {SUB_TABS.map((tab) => (
           <button
             key={tab.id}
@@ -131,12 +139,12 @@ function DealSenseWorkspace({
             role="tab"
             aria-selected={activeSubTab === tab.id}
             className={`ds-subtab${activeSubTab === tab.id ? ' is-active' : ''}`}
-            onClick={() => setActiveSubTab(tab.id)}
+            onClick={() => selectView(tab.id)}
           >
             {tab.label}
           </button>
         ))}
-      </nav>
+      </nav>}
 
       {activeSubTab === 'recommendations' && (
         <RecommendationsView

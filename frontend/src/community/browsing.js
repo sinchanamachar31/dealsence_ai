@@ -91,10 +91,11 @@ export function usePagedFeed({ niche = '', videos = false, discoveryNiches, enab
   return { ...state, load };
 }
 
-export function useRequest(loader, delay = 0) {
+export function useRequest(loader, delay = 0, enabled = true) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState({ pending: true, data: null, error: null });
   useEffect(() => {
+    if (!enabled) return undefined;
     const controller = new AbortController();
     setState({ pending: true, data: null, error: null });
     const timer = setTimeout(async () => {
@@ -109,6 +110,6 @@ export function useRequest(loader, delay = 0) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [loader, delay, revision]);
+  }, [loader, delay, enabled, revision]);
   return { ...state, retry: () => setRevision((value) => value + 1) };
 }

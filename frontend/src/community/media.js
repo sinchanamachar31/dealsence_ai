@@ -22,6 +22,7 @@ const paths = {
   mute: 'M3 9v6h4l5 4V5L7 9zM16 9l6 6m0-6-6 6',
   close: 'M5 5l14 14M19 5 5 19',
   comment: 'M20 11a8 8 0 1 0-4 7l4 2-1-5a8 8 0 0 0 1-4z',
+  check: 'm4 12 5 5L20 6',
   link: 'M10 7l2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2m2 6 6-6',
   image: 'M3 4h18v16H3zM3 16l6-6 4 4 3-3 5 5M16 8h.01',
   left: 'M14 6l-6 6 6 6',

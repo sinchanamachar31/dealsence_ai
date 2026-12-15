@@ -121,6 +121,9 @@ def require_session(db, request, runtime, platform, *, write=False, role=None):
     session = lookup(db, runtime, platform, sid, lock=write)
     if not live(session) or claims["sub"] != session["account_id"]:
         raise HTTPException(401, "Sign in to continue.")
+    expected = request.headers.get("x-dealsense-account")
+    if runtime.platform_origins and expected and expected != session["account_id"]:
+        raise HTTPException(409, "Your account changed. Sign in or reload before continuing.")
     if role and session["role"] != role:
         raise HTTPException(403, "This account cannot perform that action.")
     if write:

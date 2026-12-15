@@ -6,24 +6,30 @@ import { accountRequest, useAccounts } from './accounts';
 const minimum = ['profile.read', 'content.read', 'comments.read'];
 const optional = ['engagement.aggregate.read', 'engagement.actor.read', 'audience.public.read'];
 const date = (timestamp) => new Date(timestamp * 1000).toLocaleString();
+const purpose = (value) => value === 'comment_observation' ? 'Observe comments' : value;
+const statusText = {
+  pending: 'Pending request', rejected: 'Rejected request', active: 'Active consent',
+  expired: 'Expired consent', revoked: 'Revoked consent', inactive: 'Linked without consent',
+  approved: 'Approved request', scheduled: 'Consent scheduled',
+};
 
 function useMonitoring(platform) {
   const { sessions, request } = useAccounts();
   const creator = sessions[platform]?.role === 'creator' ? sessions[platform].id : null;
   const [available, setAvailable] = useState(false);
-  const [links, setLinks] = useState([]);
+  const [snapshot, setSnapshot] = useState(null);
   const [error, setError] = useState('');
   const refresh = useCallback(async (signal) => {
     if (!creator) return;
     try {
       const data = await request(platform, '/api/monitoring/' + platform, { signal });
       if (!signal?.aborted) {
-        setLinks(data);
+        setSnapshot({ creator, data });
         setError('');
       }
     } catch (failure) {
       if (!signal?.aborted) {
-        setLinks([]);
+        setSnapshot({ creator, data: [] });
         setError(failure.message);
       }
     }
@@ -32,7 +38,7 @@ function useMonitoring(platform) {
   useEffect(() => {
     const controller = new AbortController();
     setAvailable(false);
-    setLinks([]);
+    setSnapshot(null);
     if (creator) accountRequest('/api/monitoring/available', { signal: controller.signal })
       .then((data) => { if (!controller.signal.aborted) setAvailable(Boolean(data?.available)); })
       .catch(() => {});
@@ -69,6 +75,7 @@ function useMonitoring(platform) {
       clearInterval(timer);
     };
   }, [creator, available, platform, refresh]);
+  const links = snapshot?.creator === creator ? snapshot.data : null;
   return { available: available && Boolean(creator), links, error, refresh, request };
 }
 
@@ -106,7 +113,7 @@ function DecisionForm({ item, onSubmit, pending }) {
     onSubmit({ approve: true, history_days: item.history_days });
   }}>
     <p>Expires {date(item.expires_at)}. Approval grants 30 days of monitoring.</p>
-    <p>Scopes: {item.scopes.join(', ')}</p>
+    <p>Purpose: {purpose(item.purpose)}. Scopes: {item.scopes.join(', ')}</p>
     {item.history_days ? <label><input type="checkbox" checked={historyConfirmed}
       onChange={(event) => setHistoryConfirmed(event.target.checked)} />
       Allow access to comments from the {item.history_days} days before approval.</label>
@@ -167,13 +174,14 @@ function Activity({ grant, request }) {
   </section>;
 }
 
-function ConsentLink({ link, platform, request, refresh }) {
+function ConsentLink({ link, platform, request, refresh, summary }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const prefix = '/api/monitoring/' + platform + '/links/' + link.id;
   const pending = link.requests.find((item) => item.status === 'pending');
   const grant = link.grants[0];
-  const status = pending ? 'pending' : grant?.status || link.requests[0]?.status || 'inactive';
+  const status = pending ? 'pending' : grant?.status === 'active' ? 'active'
+    : link.requests[0]?.status === 'rejected' ? 'rejected' : grant?.status || link.requests[0]?.status || 'inactive';
 
   async function send(path, body) {
     setSaving(true);
@@ -190,29 +198,33 @@ function ConsentLink({ link, platform, request, refresh }) {
 
   return <article className="community-account-panel" aria-label={'Monitoring ' + link.handle}>
     <h3>{link.handle}</h3>
-    <p role="status">Monitoring {status}</p>
-    {grant && <p>Grant {grant.status} until {date(grant.ends_at)}. Scopes: {grant.scopes.join(', ')}
+    {platform === 'social' && link.requester_username && <p>DealSense requester <strong>@{link.requester_username}</strong></p>}
+    <p role="status">{statusText[status] || status}</p>
+    {pending && platform === 'core' && <p>Purpose: {purpose(pending.purpose)}. Expires {date(pending.expires_at)}. Scopes: {pending.scopes.join(', ')}.</p>}
+    {grant && <p>Grant {grant.status}. Ends {date(grant.ends_at)}. Purpose: {purpose(grant.purpose)}. Scopes: {grant.scopes.join(', ')}
       {grant.history_since ? ' · History from ' + date(grant.history_since) + ' until ' + date(grant.history_until) : ' · New activity only'}
     </p>}
-    {platform === 'core' && !pending && <RequestForm pending={saving} onSubmit={(data) => send('/requests', data)} />}
+    {!summary && platform === 'core' && !pending && !['active', 'scheduled'].includes(grant?.status) && <RequestForm pending={saving} onSubmit={(data) => send('/requests', data)} />}
     {platform === 'social' && pending && <DecisionForm key={pending.id} item={pending} pending={saving}
       onSubmit={(data) => send('/requests/' + pending.id + '/decision', data)} />}
     {platform === 'social' && ['active', 'scheduled'].includes(grant?.status) &&
       <div><button type="button" className="community-secondary" disabled={saving}
         onClick={() => send('/grants/' + grant.id + '/revoke')}>Revoke monitoring</button></div>}
-    {platform === 'core' && grant?.status === 'active' && <Activity key={grant.id} grant={grant} request={request} />}
-    <History link={link} />
+    {!summary && platform === 'core' && grant?.status === 'active' && <Activity key={grant.id} grant={grant} request={request} />}
+    {!summary && <History link={link} />}
     {error && <p role="alert">{error}</p>}
   </article>;
 }
 
-export function MonitoringPanel({ platform }) {
+export function MonitoringPanel({ platform, summary = false, showUnavailable = false }) {
   const { available, links, error, refresh, request } = useMonitoring(platform);
-  if (!available) return null;
+  if (!available && !showUnavailable) return null;
   return <section className="community-account-panel community-monitoring" aria-label="Creator monitoring">
-    <h2>Creator monitoring</h2>
-    {!links.length && !error && <p>Link a creator profile before requesting monitoring.</p>}
-    {links.map((link) => <ConsentLink key={link.id} link={link} platform={platform} request={request} refresh={refresh} />)}
+    <h2>{summary ? 'Connection and permission status' : 'Permissions and monitoring'}</h2>
+    {!available ? <p>Monitoring status is unavailable for the current session or runtime.</p>
+      : links === null && !error ? <p role="status">Loading permissions…</p>
+      : !links?.length && !error ? <p>Not linked. Connect a creator profile before requesting monitoring.</p>
+      : links?.map((link) => <ConsentLink key={link.id} link={link} platform={platform} request={request} refresh={refresh} summary={summary} />)}
     {error && <p role="alert">{error}</p>}
   </section>;
 }

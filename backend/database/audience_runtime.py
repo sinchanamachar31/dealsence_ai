@@ -38,6 +38,8 @@ class AudienceRuntime:
         self.schema = AudienceSchema(postgres=postgres)
         self.monitoring = MonitoringSchema(self.schema, postgres=postgres)
         self.monitoring_ready = False
+        self.platform_origins = {}
+        self.onboarding_ready = False
         self.secret = secret
         self.loopback_http = loopback_http
         self.origins = frozenset(origins)
@@ -73,6 +75,24 @@ class AudienceRuntime:
             if not all(local.has_table(table.name) for table in runtime.schema.tables):
                 raise ValueError("The isolated audience schema has not been prepared.")
             runtime.monitoring_ready = runtime.monitoring.installed(connection)
+            platform_origins = {
+                platform: os.getenv(f"DEALSENSE_{platform.upper()}_ORIGIN")
+                for platform in ("social", "core")
+            }
+            if any(platform_origins.values()):
+                if (None in platform_origins.values() or len(set(platform_origins.values())) != 2
+                        or set(platform_origins.values()) != set(cors_origins)
+                        or set(platform_origins.values()) != runtime.origins):
+                    raise ValueError("Configure exactly two distinct trusted platform origins.")
+                runtime.platform_origins = platform_origins
+                runtime.onboarding_ready = (runtime.monitoring_ready
+                    and all(local.has_table(table.name) for table in (
+                        runtime.schema.commercial, runtime.schema.onboarding_handoff)))
+                if runtime.onboarding_ready:
+                    columns = {column["name"] for column in local.get_columns(runtime.schema.onboarding_handoff.name)}
+                    runtime.onboarding_ready = {"creator_id", "policy_version"} <= columns
+                if not runtime.onboarding_ready:
+                    raise ValueError("Apply the isolated creator onboarding migration first.")
         return runtime
 
     @contextmanager

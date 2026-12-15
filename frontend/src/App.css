@@ -312,3 +312,13 @@ h1, h2, h3, p { margin-top: 0; }
 .community-monitoring fieldset label { display: flex; align-items: center; }
 .community-native-thread, .community-native-replies { display: grid; gap: 12px; padding: 0; list-style: none; }
 .community-native-replies:not(:empty) { margin: 12px 0 0 1em; padding-inline-start: 1em; border-inline-start: 1px solid currentColor; }
+
+.instagram-wordmark { display: block; width: 157px; max-width: 100%; height: auto; }
+.instagram-mark { display: none; width: 29px; height: 29px; }
+[data-theme="dark"] .instagram-wordmark { background: #f5f4f7; padding: 3px; border-radius: 7px; }
+.instagram-mobile-disclaimer { color: var(--muted); font-size: 10px; align-self: center; }
+.instagram-authorization-identity { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .community-sidebar .instagram-wordmark { display: none; }
+  .community-sidebar .instagram-mark { display: block; }
+}

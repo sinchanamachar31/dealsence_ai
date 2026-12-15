@@ -66,7 +66,11 @@ def clients(runtime):
             confirm = client.post("/api/accounts/link/confirm", headers=social,
                                  json={"challenge": request.json()["challenge"]})
             assert confirm.status_code == 201 and confirm.json()["monitoring"] is False
-            link = client.get("/api/monitoring/core").json()[0]["id"]
+            snapshot = client.get("/api/monitoring/core").json()[0]
+            assert snapshot["grants"] == [] and snapshot["requests"] == []
+            link = snapshot["id"]
+            social_link = client.get("/api/monitoring/social").json()[0]
+            assert social_link["id"] == link and social_link["requester_username"] == handle
             actors.append((client, link, core, social))
         audience_headers = {"X-CSRF-Token": register(audience).json()["csrf"]}
         yield *actors, (audience, audience_headers)

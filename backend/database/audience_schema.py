@@ -30,7 +30,7 @@ class AudienceSchema:
         creator_name = "creator_profiles" if postgres else "sim_creators"
         content_name = "content" if postgres else "sim_content"
         self.creators = Table(creator_name, self.metadata, Column("id", id_type, primary_key=True),
-                              Column("handle", Text), Column("is_active", Boolean), schema=SOCIAL)
+                              Column("handle", Text), Column("display_name", Text), Column("is_active", Boolean), schema=SOCIAL)
         self.content = Table(content_name, self.metadata, Column("id", id_type, primary_key=True),
                              Column("creator_id", id_type), schema=SOCIAL)
         if postgres:
@@ -128,6 +128,21 @@ class AudienceSchema:
             [f"{SOCIAL}.native_comment_revisions.comment_id", f"{SOCIAL}.native_comment_revisions.revision"],
             name="fk_native_comment_current_revision", deferrable=True, initially="DEFERRED", use_alter=True))
         self.likes = self.interaction("content_likes", "content_id", content, actor)
+        # Installed separately for the split local onboarding runtime.
+        self.onboarding_handoff = Table("creator_onboarding_handoffs", self.metadata,
+            Column("core_session_id", ForeignKey(f"{CORE}.core_sessions.id"), primary_key=True),
+            Column("digest", String(64), nullable=False, unique=True),
+            Column("expires_at", BigInteger, nullable=False),
+            Column("creator_id", ForeignKey(creator)),
+            Column("policy_version", Integer), schema=CORE)
+        self.commercial = Table("creator_commercial_profiles", self.metadata,
+            Column("link_id", ForeignKey(f"{CORE}.creator_links.id"), primary_key=True),
+            Column("declared_niche", String(100), nullable=False),
+            Column("expected_fee_minor", Integer, nullable=False),
+            Column("currency", String(3), nullable=False),
+            Column("updated_at", BigInteger, nullable=False),
+            CheckConstraint("expected_fee_minor >= 0 AND expected_fee_minor <= 100000000"),
+            CheckConstraint("currency = 'INR'"), schema=CORE)
         self.saves = self.interaction("content_saves", "content_id", content, actor)
         self.follows = self.interaction("creator_follows", "creator_id", creator, actor)
         self.outbox = self.table(SOCIAL, "social_outbox",

@@ -321,8 +321,11 @@ test('preserves existing Instagram navigation and integrates all 5 DealSense AI 
   expect(screen.getAllByRole('link', { name: 'Explore' }).length).toBeGreaterThan(0);
   expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
 
-  // Open DealSense AI workspace
+  // The Community points to the new public site. The accepted workspace URL still works.
   fireEvent.click(screen.getAllByRole('link', { name: 'DealSense AI' })[0]);
+  expect(await screen.findByRole('heading', { name: /Find the right audience/i })).toBeInTheDocument();
+  window.history.pushState(null, '', '/ai');
+  fireEvent(window, new PopStateEvent('popstate'));
   expect(await screen.findByRole('heading', { name: /Creator Intelligence/i })).toBeInTheDocument();
 
   // 1. Recommendations
@@ -437,7 +440,8 @@ test('recommendations support source filters, niche filter, search, pagination, 
   });
 
   render(<App />);
-  fireEvent.click(screen.getAllByRole('link', { name: 'DealSense AI' })[0]);
+  window.history.pushState(null, '', '/ai');
+  fireEvent(window, new PopStateEvent('popstate'));
 
   expect(await screen.findByText('@kiara.in.daylight')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'All Sources' })).toBeInTheDocument();

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from backend.api.audience_accounts import router as account_router
 from backend.api.audience_social import router as audience_router
 from backend.api.monitoring_routes import router as monitoring_router
+from backend.api.onboarding_routes import router as onboarding_router
 from backend.api.sim_routes import router as sim_router
 from backend.api.enterprise_routes import router as enterprise_router
 from backend.api.internal_bridge import router as internal_router
@@ -95,7 +96,7 @@ app = FastAPI(
 
 @app.exception_handler(RequestValidationError)
 async def private_request_validation(request: Request, error: RequestValidationError):
-    if request.url.path.startswith(("/api/accounts/", "/api/community/", "/api/monitoring/")):
+    if request.url.path.startswith(("/api/accounts/", "/api/community/", "/api/monitoring/", "/api/onboarding/")):
         return JSONResponse(status_code=422, content={"detail": "One or more submitted fields are invalid."},
                             headers={"Cache-Control": "no-store"})
     return await request_validation_exception_handler(request, error)
@@ -106,7 +107,22 @@ async def enforce_integration_read_only(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/internal/"):
         return JSONResponse(status_code=501, content={"detail": "Legacy ingestion is disabled. Use the consent gateway."})
-    if getattr(request.app.state, "audience_runtime", None) is not None and path.startswith("/api/enterprise/"):
+    audience_runtime = getattr(request.app.state, "audience_runtime", None)
+    origins = audience_runtime.platform_origins if audience_runtime is not None else {}
+    if origins and request.method != "OPTIONS":
+        parts = path.strip("/").split("/")
+        platform = None
+        if len(parts) >= 3 and parts[0] == "api":
+            if parts[1] in {"accounts", "monitoring"} and parts[2] in origins:
+                platform = parts[2]
+            elif parts[1] == "community":
+                platform = "social"
+            elif parts[1:3] == ["accounts", "link"]:
+                return JSONResponse(status_code=404, content={"detail": "Use cross-platform creator linking."})
+        if platform and request.headers.get("origin") != origins[platform]:
+            return JSONResponse(status_code=403, content={"detail": "This action belongs to the other platform."},
+                                headers={"Cache-Control": "no-store"})
+    if audience_runtime is not None and path.startswith("/api/enterprise/"):
         return JSONResponse(status_code=501, content={"detail": "This workflow is unavailable in the audience milestone."})
     if getattr(request.app.state, "pg_runtime", None) is not None:
         if path.startswith(("/api/enterprise/", "/api/sim/auth/")):
@@ -126,7 +142,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-DealSense-Intent", "X-CSRF-Token", "Last-Event-ID"],
+    allow_headers=["Authorization", "Content-Type", "X-DealSense-Intent", "X-CSRF-Token", "X-DealSense-Account", "Last-Event-ID"],
 )
 
 
@@ -145,6 +161,7 @@ app.include_router(sim_router)
 app.include_router(account_router)
 app.include_router(audience_router)
 app.include_router(monitoring_router)
+app.include_router(onboarding_router)
 app.include_router(enterprise_router)
 app.include_router(internal_router)
 app.include_router(instagram_router)

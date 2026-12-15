@@ -47,6 +47,7 @@ def link_status(db, schema, link):
     decisions = list(db.execute(select(grants).where(grants.c.link_id == link["id"])
         .order_by(grants.c.version.desc()).limit(20)).mappings())
     return {"id": link["id"], "handle": link["handle"], "creator_id": link["creator_id"],
+            "requester_username": link["requester_username"],
             "requests": [{**item, "status": "expired" if item["status"] == "pending" and item["expires_at"] <= timestamp
                           else item["status"]} for item in history],
             "grants": [{**item, "status": gate.grant_status(item, timestamp)} for item in decisions]}
@@ -60,7 +61,10 @@ def snapshot(request, response, platform):
         session = auth.require_session(db, request, runtime, platform, role="creator")
         account = session["account_id"]
         owner_column = schema.source.links.c[platform + "_account_id"]
-        links = db.execute(gate.live_links(schema).where(owner_column == account).order_by(
+        linked_accounts = gate.live_links(schema).add_columns(
+            schema.source.accounts["core"].c.username.label("requester_username")
+        )
+        links = db.execute(linked_accounts.where(owner_column == account).order_by(
             schema.source.links.c.creator_id)).mappings().all()
         return [link_status(db, schema, link) for link in links]
 
