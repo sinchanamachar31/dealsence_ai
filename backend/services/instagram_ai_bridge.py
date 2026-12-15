@@ -127,8 +127,21 @@ def get_campaign_optimizer() -> Any:
         return _CAMPAIGN_OPTIMIZER
 
 
+class _DisabledLegacyPerformanceModel:
+    """Explicit placeholder keeping the legacy Joblib predictor disabled."""
+
+    disabled = True
+    available = False
+    status = "disabled_legacy_joblib_predictor"
+    source = "disabled_legacy_joblib_predictor"
+
+    def predict_score(self, _influencer_data: Any) -> None:
+        """Abstain cleanly instead of loading legacy serialized Joblib artifacts."""
+        return None
+
+
 def get_performance_model() -> Any:
-    """Return a lazily initialized InfluencerPerformanceModel singleton."""
+    """Return a disabled placeholder for the legacy Joblib performance predictor."""
     global _PERFORMANCE_MODEL
     if _PERFORMANCE_MODEL is not None:
         return _PERFORMANCE_MODEL
@@ -136,15 +149,7 @@ def get_performance_model() -> Any:
     with _ENGINE_LOCK:
         if _PERFORMANCE_MODEL is not None:
             return _PERFORMANCE_MODEL
-        _ensure_dealsense_on_path()
-        from ai_engine.models.influencer_model import InfluencerPerformanceModel
-
-        model_path = DEALSENSE_ROOT / "ai_engine" / "artifacts" / "score_predictor.joblib"
-        scaler_path = DEALSENSE_ROOT / "ai_engine" / "artifacts" / "scaler.joblib"
-        _PERFORMANCE_MODEL = InfluencerPerformanceModel(
-            model_path=str(model_path),
-            scaler_path=str(scaler_path),
-        )
+        _PERFORMANCE_MODEL = _DisabledLegacyPerformanceModel()
         return _PERFORMANCE_MODEL
 
 
@@ -155,9 +160,9 @@ def load_instagram_creators(
     search: Optional[str] = None,
     limit: Optional[int] = None,
 ) -> List[SimCreator]:
-    """Load SimCreator records with eager-loaded contents and comments."""
+    """Load SimCreator records with eager-loaded public contents (never unguarded comments)."""
     query = sim_db.query(SimCreator).filter(SimCreator.is_active.is_(True)).options(
-        selectinload(SimCreator.contents).selectinload(SimContent.comments)
+        selectinload(SimCreator.contents)
     )
     if is_demo is not None:
         query = query.filter(SimCreator.is_demo_creator == is_demo)
@@ -188,7 +193,7 @@ def resolve_instagram_creator(
 ) -> Optional[SimCreator]:
     """Find an active creator by stable ID, canonical handle or historical alias."""
     return resolve_creator(
-        sim_db, handle_or_id, options=(selectinload(SimCreator.contents).selectinload(SimContent.comments),)
+        sim_db, handle_or_id, options=(selectinload(SimCreator.contents),)
     )
 
 
@@ -359,12 +364,15 @@ def analyze_instagram_creator_with_ai(
         anomaly_report = engine.anomaly_detector.analyze(adapted)
 
     profile_analysis = analyze_influencer_profile(adapted, anomaly_report=anomaly_report)
-    predicted_perf = get_performance_model().predict_score(adapted)
+    perf_model = get_performance_model()
+    predicted_perf = perf_model.predict_score(adapted)
     profile_analysis["predicted_performance_score"] = predicted_perf
+    profile_analysis["performance_model_status"] = getattr(perf_model, "status", "active")
     audience_quality = analyze_audience_quality(
         adapted,
         anomaly_report=anomaly_report,
         weights=weights,
+        observed_only=True,
     )
 
     return {
@@ -372,6 +380,7 @@ def analyze_instagram_creator_with_ai(
         "profile_analysis": profile_analysis,
         "audience_quality": audience_quality,
         "predicted_performance_score": predicted_perf,
+        "performance_model_status": getattr(perf_model, "status", "active"),
     }
 
 
@@ -885,8 +894,8 @@ def predict_instagram_campaign(
 ) -> Dict[str, Any]:
     """Predict heuristic campaign reach/engagement/clicks and performance score for a creator."""
     if campaign_budget is not None:
-        if isinstance(campaign_budget, bool) or not math.isfinite(float(campaign_budget)) or float(campaign_budget) <= 0.0:
-            raise ValueError("'campaign_budget' must be a positive finite number.")
+        if isinstance(campaign_budget, bool) or not math.isfinite(float(campaign_budget)) or float(campaign_budget) < 0.0:
+            raise ValueError("'campaign_budget' must be finite and non-negative.")
 
     target_inf: Optional[Dict[str, Any]] = None
     if handle_or_id and handle_or_id.strip():
@@ -911,7 +920,9 @@ def predict_instagram_campaign(
         campaign_budget=campaign_budget,
     )
     prediction["candidate_source"] = target_inf.get("candidate_source", "custom")
-    prediction["predicted_performance_score"] = get_performance_model().predict_score(target_inf)
+    perf_model = get_performance_model()
+    prediction["predicted_performance_score"] = perf_model.predict_score(target_inf)
+    prediction["performance_model_status"] = getattr(perf_model, "status", "active")
     return prediction
 
 

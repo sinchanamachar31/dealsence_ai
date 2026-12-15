@@ -9,12 +9,15 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from ai_engine.recommendation.audience_matcher import (
-    match_demographics_and_interests,
+    evaluate_observed_audience_fit,
+    evaluate_budget_fit,
     match_budget_roi,
-    match_location,
     prepare_product_matching_context,
     prepare_influencer_matching_context,
 )
+from ai_engine.integration.instagram_adapter import adapt_synthetic_influencers
+from ai_engine.intelligence.audience_quality_analyzer import analyze_audience_quality
+from backend.services.feature_adapter import nonnegative_number, stable_creator_id
 from ai_engine.intelligence.engagement_analyzer import analyze_engagement_health
 from ai_engine.intelligence.fraud_detector import InfluencerAnomalyDetector
 from ai_engine.intelligence.influencer_analyzer import build_trust_radar
@@ -238,13 +241,14 @@ def _build_dynamic_reason(
     is_exact_niche: bool = False,
     anomaly_status: str = "Normal Pattern",
     trust_risk_reason: Optional[str] = None,
+    budget_status: Optional[str] = None,
 ) -> str:
     """Builds a truthful summary sentence grounded in the actual component scores."""
     weighted_drivers = [
         ("niche relevance", niche_score * weights["niche_weight"], niche_score),
         ("audience fit", aud_score * weights["audience_weight"], aud_score),
         ("engagement quality", eng_score * weights["engagement_weight"], eng_score),
-        ("budget ROI", bud_score * weights["budget_weight"], bud_score),
+        ("budget fit", bud_score * weights["budget_weight"], bud_score),
         ("location match", loc_score * weights["location_weight"], loc_score),
     ]
     weighted_drivers.sort(key=lambda item: item[1], reverse=True)
@@ -269,7 +273,7 @@ def _build_dynamic_reason(
             caveats.append(f"low {niche_label} keyword/description overlap")
         else:
             caveats.append(f"limited {niche_label} overlap")
-    if bud_score < 55.0:
+    if budget_status == "over":
         caveats.append("cost above campaign budget")
     if eng_score < 55.0:
         caveats.append("subdued engagement rate")
@@ -349,7 +353,9 @@ class SmartMatchingEngine:
     def load_dataset(self) -> None:
         if os.path.exists(self.dataset_path):
             with open(self.dataset_path, "r", encoding="utf-8") as f:
-                self.influencers = json.load(f)
+                # The bundled unified corpus and its evaluation rubric use INR.
+                currency = "INR" if os.path.basename(self.dataset_path) == "unified_influencers.json" else None
+                self.influencers = adapt_synthetic_influencers(json.load(f), catalog_fee_currency=currency)
             self._fit_nlp_vectorizer()
         else:
             print(f"Warning: Dataset {self.dataset_path} not found.")
@@ -439,7 +445,8 @@ class SmartMatchingEngine:
         handle = inf.get("instagram_handle") or "@unknown"
         tier = inf.get("follower_tier")
         tier_norm = str(tier).strip().lower() if tier is not None else "unknown"
-        conf_score = float(inf.get("evidence_confidence_score", 70.0))
+        evidence_confidence = nonnegative_number(inf.get("evidence_confidence_score"))
+        conf_score = evidence_confidence if evidence_confidence is not None else 0.0
         inf_niche_lower = (inf.get("content_niche") or "").strip().lower()
         raw_kw_source = list(inf.get("content_topics") or ()) + list(inf.get("bio_keywords") or ())
         topic_tokens = _extract_keyword_tokens(raw_kw_source)
@@ -451,10 +458,7 @@ class SmartMatchingEngine:
         eng_analysis = analyze_engagement_health(inf)
         past_brands = tuple(b.lower() for b in (inf.get("previous_brand_collaborations") or ()) if b)
 
-        price_is_estimated = bool(
-            inf.get("price_is_estimated")
-            or (inf.get("estimated_collaboration_price") is None)
-        )
+        price_is_estimated = inf.get("quoted_fee_status") != "quoted" and inf_ctx["cost"] is not None
         missing_fields = inf.get("missing_fields") or ()
         missing_core_fields = (
             list(inf["missing_core_fields"])
@@ -469,7 +473,11 @@ class SmartMatchingEngine:
             "age_distribution": inf.get("audience_age"),
             "gender_distribution": inf.get("audience_gender_distribution"),
             "top_interests": inf.get("audience_interests", []),
-            "location": inf.get("audience_location"),
+            "location": (
+                ", ".join(inf["audience_location"]) if isinstance(inf.get("audience_location"), dict)
+                else inf.get("audience_location")
+            ),
+            "location_distribution": inf.get("audience_location_breakdown"),
         }
         trust_radar = build_trust_radar(
             inf, eng_health=eng_analysis, anomaly_report=anomaly_report
@@ -666,6 +674,11 @@ class SmartMatchingEngine:
         for raw_rec in (external_candidates or ()):
             if not isinstance(raw_rec, dict):
                 continue
+            if raw_rec.get("candidate_source") == "instagram_backend":
+                creator_id = stable_creator_id(raw_rec.get("sim_creator_id"))
+                if (creator_id is None or raw_rec.get("influencer_id") != f"ig_sim_{creator_id}"
+                        or raw_rec.get("is_active") is not True or raw_rec.get("eligible") is not True):
+                    continue
             raw_handle = str(raw_rec.get("instagram_handle") or "").strip()
             handle_key = (
                 raw_handle.lower()
@@ -709,6 +722,16 @@ class SmartMatchingEngine:
                             "reported_engagement_rate",
                             "fake_followers_pct",
                             "estimated_collaboration_price",
+                            "recommended_fee",
+                            "fee_currency",
+                            "quoted_fee_status",
+                            "feature_fields",
+                            "freshness_status",
+                            "latest_content_at",
+                            "audience_location_breakdown",
+                            "is_active",
+                            "eligible",
+                            "sim_creator_id",
                             "price_is_estimated",
                             "audience_age",
                             "audience_gender_distribution",
@@ -1206,25 +1229,26 @@ class SmartMatchingEngine:
                 topic_guidance_tokens=topic_guidance_tokens,
             )
 
-            # 2. Audience Score (25%)
-            aud_score, _, _ = match_demographics_and_interests(
-                product_profile, inf, prod_ctx=prod_ctx, inf_ctx=inf_ctx, include_explanations=False
-            )
-
-            # 3. Engagement Score (20%)
             eng_score = eng_analysis["engagement_score"]
-
-            # 4. Budget Score (15%)
-            bud_score, est_cost, est_basis, _, _ = match_budget_roi(
-                product_profile, inf, strict_budget=strict_budget, prod_ctx=prod_ctx, inf_ctx=inf_ctx, include_explanations=False
+            # Preserve the category and engagement components at their configured
+            # weights while leaving the unavailable targeting component neutral.
+            discovery_score = 50.0
+            _, audience_fit = evaluate_observed_audience_fit(
+                product_profile, inf, baseline_score=discovery_score, prod_ctx=prod_ctx, inf_ctx=inf_ctx,
             )
-            if strict_budget and bud_score == 0.0:
+            aud_score = audience_fit["demographics_and_interests_score"]
+            if aud_score is None:
+                aud_score = discovery_score
+            loc_score = audience_fit["location_score"]
+            if loc_score is None:
+                loc_score = 50.0
+
+            budget_fit = evaluate_budget_fit(product_profile, inf, prod_ctx=prod_ctx)
+            if strict_budget and not budget_fit["strict_eligible"]:
                 continue
-
-            # 5. Location Score (10%)
-            loc_score, _, _ = match_location(
-                product_profile, inf, prod_ctx=prod_ctx, inf_ctx=inf_ctx, include_explanations=False
-            )
+            bud_score = budget_fit["score"] if budget_fit["score"] is not None else 50.0
+            est_cost = budget_fit["fee"] if budget_fit["fee_currency"] == budget_fit["budget_currency"] else None
+            est_basis = budget_fit["basis"]
 
             collab_bonus = 0.0
             if brand_name and past_brands_lower:
@@ -1267,6 +1291,8 @@ class SmartMatchingEngine:
                 raw_score,
                 max_score_cap,
                 entry,
+                audience_fit,
+                budget_fit,
             ))
 
         scored_tuples.sort(key=lambda x: x[0], reverse=True)
@@ -1303,6 +1329,8 @@ class SmartMatchingEngine:
             raw_score,
             score_cap,
             entry,
+            audience_fit,
+            budget_fit,
         ) in enumerate(top_items, start=safe_offset + 1):
             (
                 _idx,
@@ -1327,15 +1355,15 @@ class SmartMatchingEngine:
             ) = entry
             risk_reason = _trust_risk_reason(inf, trust_radar)
 
-            _, aud_strengths, aud_limits = match_demographics_and_interests(
-                product_profile, inf, prod_ctx=prod_ctx, inf_ctx=inf_ctx, include_explanations=True
-            )
+            aud_strengths = []
+            if audience_fit["used_fields"]:
+                aud_strengths.append("Observed audience evidence: " + ", ".join(audience_fit["used_fields"]))
+            aud_limits = ["Audience discovery uses category and engagement signals"] if not audience_fit["used_fields"] else []
+            aud_limits.extend(f"No observed audience evidence for {key}" for key in audience_fit["missing_fields"])
             _, _, _, bud_strengths, bud_limits = match_budget_roi(
-                product_profile, inf, strict_budget=strict_budget, prod_ctx=prod_ctx, inf_ctx=inf_ctx, include_explanations=True
+                product_profile, inf, strict_budget=strict_budget, prod_ctx=prod_ctx, inf_ctx=inf_ctx,
             )
-            _, loc_strengths, loc_limits = match_location(
-                product_profile, inf, prod_ctx=prod_ctx, inf_ctx=inf_ctx, include_explanations=True
-            )
+            loc_strengths, loc_limits = [], []
 
             all_strengths = aud_strengths + eng_analysis["strengths"] + bud_strengths + loc_strengths
             if tier_guidance_bonus > 0:
@@ -1366,6 +1394,7 @@ class SmartMatchingEngine:
                 is_exact_niche=is_exact_niche,
                 anomaly_status=trust_radar.get("anomaly_status", "Normal Pattern"),
                 trust_risk_reason=risk_reason,
+                budget_status=budget_fit["status"],
             )
 
             autopsy = generate_recommendation_explanation(
@@ -1393,6 +1422,8 @@ class SmartMatchingEngine:
                 tier_compatibility_note=tier_compatibility_note,
                 campaign_goal=campaign_goal,
                 matched_product_keywords=sorted(kw_tokens & creator_kw_all),
+                audience_fit=audience_fit,
+                budget_fit=budget_fit,
             )
 
             cand_src = inf.get("candidate_source", "synthetic_dataset")
@@ -1408,9 +1439,7 @@ class SmartMatchingEngine:
                 "data_source_type": src_type,
                 "data_source": inf.get("data_source") or ("synthetic" if is_synth else "simulated_instagram"),
                 "is_synthetic": is_synth,
-                "data_freshness": inf.get("data_freshness") or (
-                    "Audited 2026 Q4" if is_synth else "Instagram Backend (Simulated)"
-                ),
+                "data_freshness": inf.get("data_freshness") or "Unknown",
                 "instagram_handle": handle,
                 "name": inf.get("name"),
                 "profile_link": profile_link,
@@ -1421,6 +1450,9 @@ class SmartMatchingEngine:
                 "engagement_rate": inf.get("engagement_rate"),
                 "average_views": inf.get("average_views"),
                 "audience_information": aud_info,
+                "audience_fit": audience_fit,
+                "audience_quality": analyze_audience_quality(inf, observed_only=True),
+                "budget_fit": budget_fit,
                 "match_score": match_score,
                 "niche_score": niche_score,
                 "tfidf_similarity": round(tfidf_similarity, 4),
@@ -1431,7 +1463,7 @@ class SmartMatchingEngine:
                 "budget_score": bud_score,
                 "location_score": loc_score,
                 "estimated_collaboration_cost": est_cost,
-                "price_is_estimated": price_is_estimated,
+                "price_is_estimated": budget_fit["price_is_estimated"],
                 "cost_estimation_basis": est_basis,
                 "tier_compatibility": {
                     "recommended_tier": rec_tier,
@@ -1576,12 +1608,8 @@ class SmartMatchingEngine:
 
         budget_field = "budget" if "budget" in profile else ("marketing_budget" if "marketing_budget" in profile else None)
         if budget_field and profile[budget_field] is not None:
-            try:
-                budget_val = float(profile[budget_field])
-                if budget_val <= 0:
-                    raise ValueError()
-            except Exception:
-                raise ValueError(f"'{budget_field}' must be a positive number.")
+            if nonnegative_number(profile[budget_field]) is None:
+                raise ValueError(f"'{budget_field}' must be finite and non-negative.")
 
         for tier_val in (
             profile.get("preferred_tier"),
@@ -1605,7 +1633,7 @@ class SmartMatchingEngine:
                     wv = float(v)
                 except (TypeError, ValueError) as exc:
                     raise ValueError(f"Weight '{k}' must be numeric.") from exc
-                if wv < 0:
+                if not np.isfinite(wv) or wv < 0:
                     raise ValueError(f"Weight '{k}' must be non-negative.")
                 merged[k] = wv
             if sum(merged.values()) <= 0:

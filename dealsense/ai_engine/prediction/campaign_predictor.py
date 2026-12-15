@@ -1,5 +1,8 @@
 from typing import Dict, Any, Optional
 
+from ai_engine.recommendation.audience_matcher import evaluate_budget_fit
+from backend.services.feature_adapter import nonnegative_number
+
 
 class CampaignPerformancePredictor:
     """
@@ -31,34 +34,30 @@ class CampaignPerformancePredictor:
         influencer: Dict[str, Any],
         campaign_budget: Optional[float] = None
     ) -> Dict[str, Any]:
-        followers = int(influencer.get("followers", 10_000) or 10_000)
-        tier = influencer.get("follower_tier", "micro")
-        er = float(influencer.get("engagement_rate", 3.0) or 3.0)
-        
-        reach_min_ratio, reach_max_ratio = self.TIER_REACH_RATIOS.get(tier, (0.12, 0.22))
-        
-        # 1. Estimated Impression / Organic Reach Range
-        est_min_reach = int(followers * reach_min_ratio)
-        est_max_reach = int(followers * reach_max_ratio)
+        followers = nonnegative_number(influencer.get("followers"))
+        tier = influencer.get("follower_tier")
+        er = nonnegative_number(influencer.get("engagement_rate"))
+        reach_ratios = self.TIER_REACH_RATIOS.get(tier)
+        est_min_reach = est_max_reach = est_min_clicks = est_max_clicks = None
+        est_min_engagements = est_max_engagements = None
+        if followers is not None and reach_ratios is not None:
+            est_min_reach = int(followers * reach_ratios[0])
+            est_max_reach = int(followers * reach_ratios[1])
+            est_min_clicks = int(est_min_reach * self.BENCHMARK_CTR[0])
+            est_max_clicks = int(est_max_reach * self.BENCHMARK_CTR[1])
+        if followers is not None and er is not None:
+            est_interactions = followers * er / 100.0
+            est_min_engagements = int(est_interactions * 0.85)
+            est_max_engagements = int(est_interactions * 1.25)
 
-        # 2. Estimated Total Engagements (Likes + Comments + Shares)
-        est_interactions = int(followers * (er / 100.0))
-        est_min_engagements = int(est_interactions * 0.85)
-        est_max_engagements = int(est_interactions * 1.25)
-
-        # 3. Estimated Link Clicks (Experimental baseline derived from industry CTR)
-        est_min_clicks = int(est_min_reach * self.BENCHMARK_CTR[0])
-        est_max_clicks = int(est_max_reach * self.BENCHMARK_CTR[1])
-
-        # Cost effectiveness (Cost Per Estimated Thousand Impressions - CPM)
-        cost = influencer.get("estimated_collaboration_price")
-        if cost and cost > 0:
+        price = evaluate_budget_fit({"budget": campaign_budget, "budget_currency": "INR"}, influencer)
+        cost = price["fee"] if price["fee_currency"] == "INR" else None
+        est_cpm = None
+        cpm_assessment = "Comparable price and estimated reach required"
+        if cost is not None and est_max_reach:
             avg_reach = (est_min_reach + est_max_reach) / 2.0
-            est_cpm = round((cost / max(1.0, avg_reach)) * 1000.0, 2)
-            cpm_assessment = f"₹{est_cpm:,.2f} per 1,000 estimated impressions"
-        else:
-            est_cpm = None
-            cpm_assessment = "Quotation required to calculate CPM"
+            est_cpm = round(cost / avg_reach * 1000.0, 2)
+            cpm_assessment = f"INR {est_cpm:,.2f} per 1,000 estimated impressions ({price['basis']})"
 
         return {
             "influencer_id": influencer.get("influencer_id"),
@@ -69,12 +68,12 @@ class CampaignPerformancePredictor:
                 "organic_reach_range": {
                     "min": est_min_reach,
                     "max": est_max_reach,
-                    "basis": f"Follower tier benchmark ({round(reach_min_ratio*100)}%-{round(reach_max_ratio*100)}% reach ratio)"
+                    "basis": "Follower-tier reach heuristic" if est_max_reach is not None else "Follower count or tier unavailable"
                 },
                 "total_interactions_range": {
                     "min": est_min_engagements,
                     "max": est_max_engagements,
-                    "basis": f"Creator verified {er}% engagement rate"
+                    "basis": f"Profile engagement rate ({er}%)" if er is not None else "Engagement rate unavailable"
                 },
                 "link_clicks_range": {
                     "min": est_min_clicks,

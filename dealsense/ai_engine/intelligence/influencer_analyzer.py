@@ -6,35 +6,17 @@ from ai_engine.intelligence.fraud_detector import (
     detect_influencer_anomalies,
 )
 from ai_engine.preprocessing.influencer_preprocessing import split_missing_fields
+from ai_engine.recommendation.audience_matcher import evaluate_budget_fit
+from backend.services.feature_adapter import nonnegative_number
 
 
-def estimate_collaboration_rate(influencer: Dict[str, Any]) -> Tuple[float, str]:
-    """Estimates commercial rate card based on Indian creator market benchmarks."""
-    price = influencer.get("estimated_collaboration_price")
-    is_estimated = bool(influencer.get("price_is_estimated"))
-    followers = int(influencer.get("followers", 10_000) or 10_000)
-    tier = influencer.get("follower_tier", "micro")
-    er = float(influencer.get("engagement_rate", 3.0) or 3.0)
-
-    if price is not None:
-        basis = (
-            "Synthetic benchmark estimate (unverified)"
-            if is_estimated
-            else "Verified rate card"
-        )
-        return float(price), basis
-
-    er_factor = max(0.75, er / 3.0)
-    if tier == "nano":
-        est = round(followers * 0.50 * er_factor / 100) * 100
-    elif tier == "micro":
-        est = round(followers * 0.35 * er_factor / 500) * 500
-    elif tier == "macro":
-        est = round(followers * 0.22 * er_factor / 1000) * 1000
-    else:
-        est = round(followers * 0.15 * er_factor / 5000) * 5000
-
-    return max(1500.0, float(est)), f"Industry benchmark for {tier} creator"
+def estimate_collaboration_rate(influencer: Dict[str, Any]) -> Tuple[Optional[float], str]:
+    """Display comparable INR rate-card evidence when available."""
+    price = evaluate_budget_fit({"budget": 0, "budget_currency": "INR"}, influencer)
+    if price["fee_currency"] != "INR" or price["fee"] is None:
+        return None, "Price unavailable"
+    label = "Quoted rate" if price["basis"] == "quoted" else "Unverified estimate"
+    return price["fee"], label
 
 
 def calculate_influencer_quality_score(
@@ -58,7 +40,7 @@ def calculate_influencer_quality_score(
     is_verified = bool(influencer.get("verified", False))
     collab_score = min(100.0, len(collabs) * 18.0 + (25.0 if is_verified else 0.0))
 
-    comp_score = float(influencer.get("evidence_confidence_score", 70.0))
+    comp_score = nonnegative_number(influencer.get("evidence_confidence_score")) or 0.0
 
     quality = (eng_score * 0.35) + (auth_score * 0.25) + (collab_score * 0.20) + (comp_score * 0.20)
     return round(max(15.0, min(99.0, quality)), 1)
@@ -70,7 +52,7 @@ def build_trust_radar(
     anomaly_report: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Constructs Trust Radar evidence completeness & anomaly summary with deduplicated signals."""
-    confidence_score = float(influencer.get("evidence_confidence_score", 70.0))
+    confidence_score = nonnegative_number(influencer.get("evidence_confidence_score")) or 0.0
     missing_fields = list(influencer.get("missing_fields") or [])
     missing_core_fields = (
         list(influencer["missing_core_fields"])
@@ -110,10 +92,7 @@ def build_trust_radar(
 
     is_verified = bool(influencer.get("verified", False))
     fake_pct = float(influencer.get("fake_followers_pct", 0.0) or 0.0)
-    price_is_estimated = bool(
-        influencer.get("price_is_estimated")
-        or influencer.get("estimated_collaboration_price") is None
-    )
+    price_is_estimated = evaluate_budget_fit({}, influencer)["price_is_estimated"]
 
     if (
         confidence_score >= 80.0
@@ -131,7 +110,7 @@ def build_trust_radar(
     return {
         "evidence_confidence_score": round(confidence_score, 1),
         "is_verified": is_verified,
-        "data_freshness": influencer.get("data_freshness", "Audited 2026 Q4"),
+        "data_freshness": influencer.get("data_freshness") or "Unknown",
         "missing_fields": missing_fields,
         "anomaly_flags": existing_flags,
         "anomaly_risk_score": anomaly_risk_score,
@@ -154,7 +133,7 @@ def analyze_influencer_profile(
     anomaly_data = anomaly_report if anomaly_report is not None else detect_influencer_anomalies(influencer)
     
     tier = influencer.get("follower_tier", "micro")
-    followers = int(influencer.get("followers", 0) or 0)
+    followers = nonnegative_number(influencer.get("followers"))
     
     # Micro-influencer discovery tagging
     is_micro_discovery = tier in ["nano", "micro"] and eng_health["engagement_score"] >= 70.0
@@ -172,13 +151,10 @@ def analyze_influencer_profile(
         discovery_tags.append("High Conversion Potential")
 
     est_price, price_basis = estimate_collaboration_rate(influencer)
-    price_is_estimated = bool(
-        influencer.get("price_is_estimated")
-        or influencer.get("estimated_collaboration_price") is None
-    )
+    price_is_estimated = evaluate_budget_fit({}, influencer)["price_is_estimated"]
     trust_radar = build_trust_radar(influencer, eng_health=eng_health, anomaly_report=anomaly_data)
     audience_quality = analyze_audience_quality(
-        influencer, eng_health=eng_health, anomaly_report=anomaly_data
+        influencer, observed_only=True
     )
 
     completeness = influencer.get("data_completeness", "medium")

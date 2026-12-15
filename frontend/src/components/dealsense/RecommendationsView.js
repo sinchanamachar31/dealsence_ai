@@ -538,17 +538,21 @@ function RecommendationsView({
                             {radar.risk_level || 'Trust: N/A'}
                           </span>
                         </div>
+                        {rec.audience_fit?.mode === 'category_reach' && (
+                          <p className="ds-muted">Discovery based on category and engagement</p>
+                        )}
                         <p className="ds-muted" style={{ marginTop: 6 }}>
                           {rec.content_niche || 'N/A'} · Followers:{' '}
                           <strong>{formatCompactCount(rec.followers)}</strong> · ER:{' '}
                           <strong>{formatScore(rec.engagement_rate, 2, '%')}</strong> · Avg Views:{' '}
                           <strong>{formatCompactCount(rec.average_views)}</strong> · Location:{' '}
                           <strong>{audienceLocation}</strong> · Est. Cost:{' '}
-                          <strong>{formatCurrencyInr(rec.estimated_collaboration_cost)}</strong> (
-                          {rec.price_is_estimated
-                            ? 'Estimated'
-                            : rec.cost_estimation_basis || 'Verified'}
-                          ) · Confidence:{' '}
+                          <strong>{rec.estimated_collaboration_cost == null
+                            ? 'Unavailable'
+                            : formatCurrencyInr(rec.estimated_collaboration_cost)}</strong>
+                          {rec.estimated_collaboration_cost != null && (
+                            <> ({rec.price_is_estimated ? 'Estimate' : 'Quote'})</>
+                          )} · Confidence:{' '}
                           <strong>{formatScore(rec.evidence_confidence_score, 1, '%')}</strong>
                         </p>
                       </div>

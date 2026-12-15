@@ -13,7 +13,6 @@ from ai_engine.intelligence.audience_quality_analyzer import analyze_audience_qu
 from ai_engine.intelligence.product_analyzer import analyze_product_requirements
 from ai_engine.intelligence.influencer_analyzer import analyze_influencer_profile
 from ai_engine.prediction.campaign_predictor import CampaignPerformancePredictor
-from ai_engine.models.influencer_model import InfluencerPerformanceModel
 from ai_engine.path_utils import resolve_dealsense_path
 from src.schemas import (
     CampaignOptimizeAPIRequest,
@@ -37,18 +36,6 @@ engine = SmartMatchingEngine(
 )
 predictor = CampaignPerformancePredictor()
 optimizer = CampaignOptimizer(matching_engine=engine, performance_predictor=predictor)
-perf_model = InfluencerPerformanceModel(
-    model_path=resolve_dealsense_path(
-        default_relative="ai_engine/artifacts/score_predictor.joblib",
-        env_var="DEALSENSE_SCORE_MODEL_PATH",
-    ),
-    scaler_path=resolve_dealsense_path(
-        default_relative="ai_engine/artifacts/scaler.joblib",
-        env_var="DEALSENSE_SCALER_PATH",
-    ),
-)
-
-
 # ---------------------------------------------------------------------------
 # Request Schemas
 # ---------------------------------------------------------------------------
@@ -88,7 +75,7 @@ def health_status():
         "version": "2.0.0",
         "loaded_influencers": len(engine.influencers),
         "active_models": {
-            "score_predictor": "Legacy Synthetic-Only Artifact (Retraining required on REAL campaign outcomes)",
+            "score_predictor": "disabled_legacy_joblib_predictor",
             "nlp_vectorizer": "TF-IDF N-Gram Cosine Similarity",
             "campaign_predictor": "Experimental Heuristic Benchmarking"
         },
@@ -145,7 +132,7 @@ def _resolve_target_influencer(payload: Dict[str, Any]) -> Dict[str, Any]:
                 status_code=400,
                 detail="Provide a valid influencer_id, instagram_handle, or creator profile metrics.",
             )
-        return payload
+        return {key: value for key, value in payload.items() if key != "feature_fields"}
     return target_inf
 
 
@@ -157,8 +144,8 @@ def analyze_influencer_endpoint(payload: Dict[str, Any] = Body(...)):
     target_inf = _resolve_target_influencer(payload)
     anomaly_report = engine.anomaly_detector.analyze(target_inf)
     analysis = analyze_influencer_profile(target_inf, anomaly_report=anomaly_report)
-    predicted_perf = perf_model.predict_score(target_inf)
-    analysis["predicted_performance_score"] = predicted_perf
+    analysis["predicted_performance_score"] = None
+    analysis["performance_model_status"] = "disabled_legacy_joblib_predictor"
     return analysis
 
 
@@ -170,10 +157,9 @@ def analyze_audience_quality_endpoint(payload: Dict[str, Any] = Body(...)):
     """
     target_inf = _resolve_target_influencer(payload)
     weights = payload.get("weights")
-    anomaly_report = engine.anomaly_detector.analyze(target_inf)
     try:
         return analyze_audience_quality(
-            target_inf, anomaly_report=anomaly_report, weights=weights
+            target_inf, weights=weights, observed_only=True
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

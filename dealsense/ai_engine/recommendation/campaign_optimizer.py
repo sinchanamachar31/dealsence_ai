@@ -9,6 +9,8 @@ training supervised ROI models or claiming real-world conversions.
 """
 
 import math
+
+from ai_engine.recommendation.audience_matcher import evaluate_budget_fit
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from ai_engine.prediction.campaign_predictor import CampaignPerformancePredictor
@@ -137,6 +139,7 @@ class CampaignOptimizer:
     def _prefilter_eligible_ids(
         self,
         total_budget: float,
+        budget_currency: str,
         allowed_tiers: Optional[Set[str]],
         min_confidence: Optional[float],
         exclude_high_risk: bool,
@@ -202,7 +205,6 @@ class CampaignOptimizer:
 
             tier = str(entry[3] or "").strip().lower()
             conf_score = float(entry[4])
-            inf_ctx = entry[6]
             trust_radar = entry[16]
 
             if allowed_tiers is not None and tier not in allowed_tiers:
@@ -216,9 +218,10 @@ class CampaignOptimizer:
                 if risk_lvl.startswith("High Caution") or anom_status == "High Review Priority":
                     continue
 
-            cost = float(inf_ctx.get("cost") or 0.0)
-            if not math.isfinite(cost) or cost <= 0.0 or cost > total_budget:
+            price = evaluate_budget_fit({"budget": total_budget, "budget_currency": budget_currency}, inf)
+            if not price["strict_eligible"]:
                 continue
+            cost = price["fee"]
 
             eligible_ids.add(inf_id)
             raw_by_id[inf_id] = inf
@@ -248,20 +251,19 @@ class CampaignOptimizer:
             if not cid or cid in seen_ids or (handle and handle in seen_handles):
                 continue
 
-            cost = float(rec.get("estimated_collaboration_cost") or 0.0)
-            if not math.isfinite(cost) or cost <= 0.0:
+            cost = rec.get("estimated_collaboration_cost")
+            if cost is None or not math.isfinite(cost) or cost < 0.0:
                 continue
 
             raw_inf = raw_by_id.get(cid, {})
             perf = self.predictor.predict_campaign_performance(raw_inf or rec)
             est = perf["estimated_metrics"]
-            avg_reach = (
-                est["organic_reach_range"]["min"] + est["organic_reach_range"]["max"]
-            ) / 2.0
-            avg_inter = (
-                est["total_interactions_range"]["min"]
-                + est["total_interactions_range"]["max"]
-            ) / 2.0
+            reach = est["organic_reach_range"]
+            interactions = est["total_interactions_range"]
+            if reach["min"] is None or interactions["min"] is None:
+                continue
+            avg_reach = (reach["min"] + reach["max"]) / 2.0
+            avg_inter = (interactions["min"] + interactions["max"]) / 2.0
 
             seen_ids.add(cid)
             if handle:
@@ -718,13 +720,13 @@ class CampaignOptimizer:
             )
         )
         if raw_budget is None or isinstance(raw_budget, bool):
-            raise ValueError("'marketing_budget' must be provided as a positive number.")
+            raise ValueError("'marketing_budget' must be a finite non-negative number.")
         try:
             total_budget = float(raw_budget)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("'marketing_budget' must be a positive number.") from exc
-        if not math.isfinite(total_budget) or total_budget <= 0.0:
-            raise ValueError("'marketing_budget' must be greater than zero.")
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("'marketing_budget' must be a finite non-negative number.") from exc
+        if not math.isfinite(total_budget) or total_budget < 0.0:
+            raise ValueError("'marketing_budget' must be a finite non-negative number.")
 
         if isinstance(preferred_influencer_count, bool) or int(preferred_influencer_count) < 1:
             raise ValueError("'preferred_influencer_count' must be >= 1.")
@@ -754,6 +756,7 @@ class CampaignOptimizer:
 
         eligible_ids, raw_by_id, cost_by_id = self._prefilter_eligible_ids(
             total_budget=total_budget,
+            budget_currency=enriched_prod.get("budget_currency", "INR"),
             allowed_tiers=allowed_tiers,
             min_confidence=min_confidence,
             exclude_high_risk=exclude_high_risk,
@@ -781,7 +784,7 @@ class CampaignOptimizer:
                 "tier_distribution": {},
                 "trust_warnings": [],
                 "warnings": [
-                    "No eligible influencers fit within the specified budget, tier, or trust constraints."
+                    "No eligible creators have comparable confirmed quotes within the budget, tier, and trust constraints."
                 ],
                 "plan_explanation": (
                     f"No valid campaign combination could be formed under ₹{total_budget:,.2f} budget "
@@ -803,7 +806,7 @@ class CampaignOptimizer:
             product_profile=enriched_prod,
             weights=_OBJECTIVE_ENGINE_WEIGHTS[norm_objective],
             top_k=eval_pool_limit,
-            strict_budget=False,
+            strict_budget=True,
             preferred_tier="any",
             min_confidence=min_confidence,
             candidate_ids=eligible_ids,
@@ -815,7 +818,7 @@ class CampaignOptimizer:
 
         # Fetch affordable tail candidates ONLY if top slice cannot satisfy target_count under total_budget
         affordable_pack = self._max_feasible_count(
-            [float(r.get("estimated_collaboration_cost") or 0.0) for r in recs],
+            [r["estimated_collaboration_cost"] for r in recs if r.get("estimated_collaboration_cost") is not None],
             total_budget,
             target_count,
         )
@@ -830,7 +833,7 @@ class CampaignOptimizer:
                     product_profile=enriched_prod,
                     weights=_OBJECTIVE_ENGINE_WEIGHTS[norm_objective],
                     top_k=len(cheapest_extra),
-                    strict_budget=False,
+                    strict_budget=True,
                     preferred_tier="any",
                     min_confidence=min_confidence,
                     candidate_ids=cheapest_extra,

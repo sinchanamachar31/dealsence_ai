@@ -20,7 +20,7 @@ class ProductInput(BaseModel):
         default_factory=list,
         example=["smartwatch", "fitness", "wearables", "tech gadgets", "bluetooth calling"]
     )
-    target_location: Optional[str] = Field("India", example="India")
+    target_location: Optional[str] = Field(None, example="India")
     marketing_budget: Optional[float] = Field(50000.0, example=50000.0)
     preferred_influencer_type: Optional[str] = Field("micro", example="micro")
     campaign_objective: Optional[str] = Field("Brand Awareness", example="Brand Awareness")

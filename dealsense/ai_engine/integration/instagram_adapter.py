@@ -1,36 +1,22 @@
-"""Adapter normalizing teammate Instagram backend creator records for DealSense AI.
+"""Compatibility mapping from database and synthetic creator features to AI records."""
 
-Converts SQLAlchemy ORM objects (`SimCreator`, `SimContent`, `SimComment`) or
-serialized `/api/sim/creators` JSON payloads into the canonical DealSense AI
-influencer dictionary expected by `SmartMatchingEngine`, `FraudDetector`,
-`TrustRadar`, and `AudienceMatcher`.
-
-Key guarantees:
-- Non-destructive & deterministic: never invents missing demographics, fake
-  follower percentages, or brand collaborations.
-- Handles unit mismatches cleanly:
-  * Decimal engagement rates (e.g. `0.052`) -> percentage (`5.2`).
-  * Percentage-point demographics (e.g. `{"18-24": 35, ...}`) -> unit proportions
-    summing to `1.0`.
-  * Dict `audience_location` (`{"India": 80, "USA": 10}`) -> comma-separated
-    location string (`"India, USA"`) + `audience_location_breakdown`.
-- Never fabricates verified collaboration prices (`price_is_estimated = True`
-  when price is unavailable).
-"""
-
-from collections import Counter
-import math
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from ai_engine.intelligence.engagement_analyzer import calculate_engagement_rate
+from backend.services.feature_adapter import (
+    adapt_db_creator_features,
+    explicit_boolean,
+    nonnegative_number,
+    stable_creator_id,
+    string_items,
+    valid_distribution,
+)
 from ai_engine.preprocessing.influencer_preprocessing import (
     canonicalize_niche,
     split_missing_fields,
 )
 from ai_engine.preprocessing.product_preprocessing import (
     GENERIC_PRODUCT_STOPWORDS,
-    normalize_interest_tag,
 )
 
 _STOPWORDS = frozenset({
@@ -47,23 +33,9 @@ def _attr_or_key(obj: Any, key: str, default: Any = None) -> Any:
     return getattr(obj, key, default)
 
 
-def _safe_non_neg_float(val: Any) -> Optional[float]:
-    if val is None or isinstance(val, bool):
-        return None
-    try:
-        num = float(val)
-    except (TypeError, ValueError):
-        return None
-    if not math.isfinite(num) or num < 0.0:
-        return None
-    return num
-
-
-def _safe_non_neg_int(val: Any) -> Optional[int]:
-    num = _safe_non_neg_float(val)
-    if num is None:
-        return None
-    return int(round(num))
+def _safe_non_neg_int(value: Any) -> Optional[int]:
+    number = nonnegative_number(value)
+    return int(number) if number is not None and number.is_integer() else None
 
 
 def _derive_follower_tier(followers: Optional[int], raw_tier: Any = None) -> str:
@@ -107,31 +79,6 @@ def _tokenize_keywords(*texts: str, limit: int = 16) -> List[str]:
     return tokens
 
 
-def _normalize_distribution(raw_dist: Any) -> Optional[Dict[str, float]]:
-    """Normalizes age/gender distributions into `{bucket: unit_proportion}` or `None`."""
-    if not isinstance(raw_dist, Mapping) or not raw_dist:
-        return None
-
-    cleaned: Dict[str, float] = {}
-    for k, v in raw_dist.items():
-        key_str = str(k).strip()
-        val = _safe_non_neg_float(v)
-        if key_str and val is not None:
-            cleaned[key_str] = val
-
-    if not cleaned:
-        return None
-
-    total = sum(cleaned.values())
-    if total <= 0.0:
-        return None
-
-    # Convert percentage-point maps (e.g. 35/45/20 -> 0.35/0.45/0.20) to unit proportions.
-    if total > 1.5 or any(v > 1.0 for v in cleaned.values()):
-        return {k: round(v / total, 4) for k, v in cleaned.items()}
-    return {k: round(v, 4) for k, v in cleaned.items()}
-
-
 def _normalize_location(raw_location: Any) -> Tuple[Optional[str], Optional[Dict[str, float]]]:
     """Converts dict/list/str location fields into a canonical string and optional breakdown."""
     if raw_location is None:
@@ -141,7 +88,7 @@ def _normalize_location(raw_location: Any) -> Tuple[Optional[str], Optional[Dict
         cleaned: Dict[str, float] = {}
         for k, v in raw_location.items():
             loc_name = str(k).strip()
-            weight = _safe_non_neg_float(v)
+            weight = nonnegative_number(v)
             if loc_name and weight is not None and weight > 0.0:
                 cleaned[loc_name] = weight
         if not cleaned:
@@ -160,16 +107,7 @@ def _normalize_location(raw_location: Any) -> Tuple[Optional[str], Optional[Dict
 
 
 def _normalize_string_list(raw_items: Any) -> List[str]:
-    if not isinstance(raw_items, (list, tuple, set)):
-        return []
-    out: List[str] = []
-    seen = set()
-    for item in raw_items:
-        text = str(item or "").strip()
-        if text and text.lower() not in seen:
-            seen.add(text.lower())
-            out.append(text)
-    return out
+    return string_items(raw_items)
 
 
 def _extract_posts(
@@ -187,352 +125,49 @@ def _extract_posts(
     return []
 
 
-def _summarize_posts(posts: Sequence[Any]) -> Dict[str, Any]:
-    likes_vals: List[int] = []
-    comments_vals: List[int] = []
-    views_vals: List[int] = []
-    captions: List[str] = []
-    categories: List[str] = []
-    intent_counts: Counter = Counter()
-    post_history: List[Dict[str, Any]] = []
-    comment_count_total = 0
-
-    for post in posts:
-        likes = _safe_non_neg_int(_attr_or_key(post, "likes"))
-        comments_n = _safe_non_neg_int(_attr_or_key(post, "comments_count"))
-        views = _safe_non_neg_int(_attr_or_key(post, "views"))
-
-        if likes is not None:
-            likes_vals.append(likes)
-        if views is not None:
-            views_vals.append(views)
-
-        caption = str(_attr_or_key(post, "caption") or "").strip()
-        if caption:
-            captions.append(caption)
-
-        category = str(_attr_or_key(post, "category") or "").strip()
-        if category and category.lower() not in {c.lower() for c in categories}:
-            categories.append(category)
-
-        post_comments = _attr_or_key(post, "comments")
-        if isinstance(post_comments, (list, tuple)):
-            comment_count_total += len(post_comments)
-            if comments_n is None:
-                comments_n = len(post_comments)
-            for comment in post_comments:
-                label = str(_attr_or_key(comment, "intent_label") or "").strip()
-                if label:
-                    intent_counts[label] += 1
-
-        if comments_n is not None:
-            comments_vals.append(comments_n)
-
-        if likes is not None or comments_n is not None or views is not None:
-            post_history.append(
-                {
-                    "likes": likes,
-                    "comments_count": comments_n,
-                    "views": views,
-                }
-            )
-
-    return {
-        "post_count": len(posts),
-        "comment_count": comment_count_total,
-        "average_likes": int(round(sum(likes_vals) / len(likes_vals))) if likes_vals else None,
-        "average_comments": (
-            int(round(sum(comments_vals) / len(comments_vals))) if comments_vals else None
-        ),
-        "average_views": int(round(sum(views_vals) / len(views_vals))) if views_vals else None,
-        "captions": captions,
-        "categories": categories,
-        "comment_intent_summary": dict(intent_counts),
-        "post_history": post_history,
-    }
-
-
-def _normalize_engagement_rate(
-    raw_er: Any,
-    computed_er: Optional[float],
-    engagement_rate_is_decimal: Optional[bool] = None,
-) -> Optional[float]:
-    er_val = _safe_non_neg_float(raw_er)
-    if er_val is None:
-        return computed_er
-
-    if engagement_rate_is_decimal is True:
-        return round(er_val * 100.0, 2)
-    if engagement_rate_is_decimal is False:
-        return round(er_val, 2)
-
-    # Disambiguate decimal ratios (0.052) vs percentage values (5.2).
-    if er_val <= 1.0:
-        if computed_er is not None and computed_er > 0.0:
-            scaled = er_val * 100.0
-            return round(scaled if abs(scaled - computed_er) <= abs(er_val - computed_er) else er_val, 2)
-        if er_val <= 0.30:
-            return round(er_val * 100.0, 2)
-    return round(er_val, 2)
-
-
 def adapt_instagram_creator(
     creator: Any,
     contents: Optional[Sequence[Any]] = None,
     data_provenance: Optional[str] = None,
     engagement_rate_is_decimal: Optional[bool] = None,
-) -> Dict[str, Any]:
-    """Maps one `SimCreator` ORM object or JSON dict into DealSense AI's canonical creator schema."""
-    raw_id = _attr_or_key(creator, "id")
-    raw_handle = _attr_or_key(creator, "handle") or _attr_or_key(creator, "instagram_handle")
-    handle = _normalize_handle(raw_handle, fallback_id=raw_id)
-    ext_id = str(raw_id) if raw_id is not None else handle.lstrip("@")
-    canonical_id = f"ig_sim_{ext_id}"
-
-    name = str(
-        _attr_or_key(creator, "display_name")
-        or _attr_or_key(creator, "name")
-        or handle.lstrip("@")
-    ).strip()
-
-    platform = str(_attr_or_key(creator, "platform") or "Instagram").strip() or "Instagram"
-    niche = str(
-        _attr_or_key(creator, "niche") or _attr_or_key(creator, "content_niche") or ""
-    ).strip()
-    bio = str(_attr_or_key(creator, "bio") or "").strip()
-
-    followers = _safe_non_neg_int(
-        _attr_or_key(creator, "follower_count")
-        if _attr_or_key(creator, "follower_count") is not None
-        else _attr_or_key(creator, "followers")
-    )
-    follower_tier = _derive_follower_tier(followers, _attr_or_key(creator, "follower_tier"))
-
+) -> Optional[Dict[str, Any]]:
+    """Expose database features under the existing Instagram AI record keys."""
     posts = _extract_posts(creator, contents)
-    post_stats = _summarize_posts(posts)
-
-    if not niche and post_stats["categories"]:
-        niche = post_stats["categories"][0]
-
-    avg_likes = (
-        post_stats["average_likes"]
-        if post_stats["average_likes"] is not None
-        else _safe_non_neg_int(_attr_or_key(creator, "average_likes"))
-    )
-    avg_comments = (
-        post_stats["average_comments"]
-        if post_stats["average_comments"] is not None
-        else _safe_non_neg_int(_attr_or_key(creator, "average_comments"))
-    )
-    avg_views = (
-        post_stats["average_views"]
-        if post_stats["average_views"] is not None
-        else _safe_non_neg_int(_attr_or_key(creator, "average_views"))
-    )
-
-    computed_er = calculate_engagement_rate(avg_likes, avg_comments, followers or 0)
-    raw_er = _attr_or_key(creator, "engagement_rate")
-    reported_er = (
-        _normalize_engagement_rate(
-            raw_er,
-            computed_er=computed_er,
-            engagement_rate_is_decimal=engagement_rate_is_decimal,
-        )
-        if (raw_er is not None and _safe_non_neg_float(raw_er) is not None)
-        else None
-    )
-    # Use ((average_likes + average_comments) / followers) * 100 as authoritative when available.
-    engagement_rate = computed_er if computed_er is not None else reported_er
-
-    er_source = "unavailable"
-    if computed_er is not None:
-        er_source = "calculated_from_posts" if post_stats["average_likes"] is not None else "calculated_from_metrics"
-    elif reported_er is not None:
-        er_source = "reported_profile"
-
-    audience_age = _normalize_distribution(_attr_or_key(creator, "audience_age"))
-    audience_gender = _normalize_distribution(
-        _attr_or_key(creator, "audience_gender_distribution")
-    )
-    audience_location, audience_location_breakdown = _normalize_location(
-        _attr_or_key(creator, "audience_location")
-    )
-    collaborations = _normalize_string_list(
-        _attr_or_key(creator, "previous_brand_collaborations")
-    )
-
-    raw_interests = [
-        normalize_interest_tag(item)
-        for item in _normalize_string_list(_attr_or_key(creator, "audience_interests"))
+    rate_unit = "percent" if engagement_rate_is_decimal is False else "fraction"
+    typed = adapt_db_creator_features(creator, contents=posts, engagement_rate_unit=rate_unit)
+    if typed is None:
+        return None
+    record = typed.to_ai_record()
+    canonical_niche = canonicalize_niche(typed.niche) if typed.niche else ""
+    post_history = [
+        {key: nonnegative_number(_attr_or_key(post, key)) for key in ("likes", "comments_count", "views")}
+        for post in posts
     ]
-    raw_interests = [item for item in raw_interests if item]
-    normalized_categories = [
-        norm for cat in post_stats["categories"]
-        for norm in (normalize_interest_tag(cat),)
-        if norm
-    ]
-    audience_interests = raw_interests or list(dict.fromkeys(normalized_categories))
-    canonical_niche = canonicalize_niche(niche) if niche else ""
-
-    bio_keywords = _tokenize_keywords(bio, limit=12)
-    content_topics = _tokenize_keywords(
-        niche,
-        canonical_niche,
-        " ".join(normalized_categories),
-        " ".join(post_stats["captions"]),
-        limit=16,
+    record.update(
+        external_creator_id=str(typed.creator_id),
+        instagram_handle=_normalize_handle(typed.handle, fallback_id=typed.creator_id),
+        name=typed.display_name,
+        candidate_source="instagram_backend",
+        data_source_type="SIMULATED",
+        is_synthetic=False,
+        canonical_niche=canonical_niche,
+        follower_tier=_derive_follower_tier(typed.followers, _attr_or_key(creator, "follower_tier")),
+        bio_keywords=_tokenize_keywords(typed.bio, limit=12),
+        content_topics=_tokenize_keywords(typed.niche, canonical_niche, *typed.public_captions),
+        recent_caption_sample=" ".join(typed.public_captions[:3]),
+        audience_location_breakdown=typed.audience_location if isinstance(typed.audience_location, dict) else None,
+        reported_engagement_rate=typed.engagement_rate_pct,
+        engagement_metrics_source="reported_profile" if typed.engagement_rate_pct is not None else "unavailable",
+        evidence_confidence_score=record["confidence_score"],
+        data_completeness=record["completeness_tier"],
+        missing_optional_telemetry=record["missing_optional_fields"],
+        anomaly_flags=[],
+        post_history=post_history,
+        comment_count=typed.seeded_engagement["comments_count_total"],
+        comment_count_source="seeded_sim_content" if record["average_comments"] is not None else "missing",
+        comment_intent_summary={},
     )
-
-    content_parts: List[str] = []
-    if niche:
-        if canonical_niche and canonical_niche.lower() != niche.lower():
-            content_parts.append(f"{niche} ({canonical_niche})")
-        else:
-            content_parts.append(niche)
-    if bio:
-        content_parts.append(bio if bio.endswith(".") else f"{bio}.")
-    if normalized_categories:
-        content_parts.append(f"Categories: {', '.join(dict.fromkeys(normalized_categories))}.")
-    if post_stats["captions"]:
-        content_parts.append(" ".join(post_stats["captions"][:5]))
-    if audience_interests and audience_interests != list(dict.fromkeys(normalized_categories)):
-        content_parts.append(f"Audience interests: {', '.join(audience_interests)}.")
-    if collaborations:
-        content_parts.append(f"Brand collaborations: {', '.join(collaborations)}.")
-    content_text = " ".join(part.strip() for part in content_parts if part and part.strip()).strip()
-
-    recent_caption_sample = post_stats["captions"][0] if post_stats["captions"] else None
-
-    raw_price = _safe_non_neg_float(_attr_or_key(creator, "estimated_collaboration_price"))
-    estimated_price = int(round(raw_price)) if raw_price is not None and raw_price > 0 else None
-    price_is_estimated = True if estimated_price is None else bool(_attr_or_key(creator, "price_is_estimated", False))
-
-    raw_fake_pct = _safe_non_neg_float(_attr_or_key(creator, "fake_followers_pct"))
-
-    missing_fields: List[str] = []
-    if not niche:
-        missing_fields.append("content_niche")
-    if not bio and not post_stats["captions"]:
-        missing_fields.append("bio_or_content")
-    if followers is None or followers <= 0:
-        missing_fields.append("followers")
-    if engagement_rate is None:
-        missing_fields.append("engagement_rate")
-    if avg_likes is None:
-        missing_fields.append("average_likes")
-    if avg_comments is None:
-        missing_fields.append("average_comments")
-    if avg_views is None:
-        missing_fields.append("average_views")
-    if audience_age is None:
-        missing_fields.append("audience_age")
-    if audience_gender is None:
-        missing_fields.append("audience_gender_distribution")
-    if audience_location is None:
-        missing_fields.append("audience_location")
-    if not collaborations:
-        missing_fields.append("previous_brand_collaborations")
-    if raw_fake_pct is None:
-        missing_fields.append("fake_followers_pct")
-    if estimated_price is None:
-        missing_fields.append("estimated_collaboration_price")
-
-    missing_core_fields, missing_optional_telemetry = split_missing_fields(missing_fields)
-
-    core_signals = [
-        bool(niche),
-        bool(bio or post_stats["captions"]),
-        followers is not None and followers > 0,
-        engagement_rate is not None,
-        avg_likes is not None,
-        avg_comments is not None,
-        audience_age is not None,
-        audience_gender is not None,
-        audience_location is not None,
-    ]
-    core_present_ratio = sum(1 for present in core_signals if present) / len(core_signals)
-    optional_signals = [
-        avg_views is not None,
-        bool(collaborations),
-        raw_fake_pct is not None,
-        estimated_price is not None,
-    ]
-    optional_present_ratio = sum(1 for present in optional_signals if present) / len(optional_signals)
-
-    confidence_score = 35.0 + (core_present_ratio * 49.0) + (optional_present_ratio * 8.0)
-    if post_stats["post_count"] > 0:
-        confidence_score += min(3.0, post_stats["post_count"] * 1.0)
-    evidence_confidence_score = round(min(95.0, confidence_score), 1)
-
-    if core_present_ratio >= 0.85 and evidence_confidence_score >= 80.0:
-        data_completeness = "high"
-    elif core_present_ratio >= 0.45 and evidence_confidence_score >= 58.0:
-        data_completeness = "medium"
-    else:
-        data_completeness = "low"
-
-    is_demo = bool(_attr_or_key(creator, "is_demo_creator", False))
-    provenance = (
-        data_provenance
-        or _attr_or_key(creator, "data_source_type")
-        or ("SIMULATED" if _attr_or_key(creator, "is_demo_creator") is not None else "EXTERNAL_API")
-    )
-    explicit_data_source = _attr_or_key(creator, "data_source")
-    data_source = (
-        str(explicit_data_source).strip()
-        if explicit_data_source
-        else ("simulated_instagram" if str(provenance).upper() == "SIMULATED" else "observed_instagram")
-    )
-
-    return {
-        "influencer_id": canonical_id,
-        "external_creator_id": ext_id,
-        "candidate_source": "instagram_backend",
-        "data_source_type": str(provenance),
-        "data_source": data_source,
-        "is_synthetic": False,
-        "is_demo_creator": is_demo,
-        "instagram_handle": handle,
-        "name": name,
-        "platform": platform,
-        "content_niche": niche,
-        "canonical_niche": canonical_niche,
-        "bio": bio,
-        "bio_keywords": bio_keywords,
-        "content_topics": content_topics,
-        "content_text": content_text,
-        "recent_caption_sample": recent_caption_sample,
-        "followers": followers if followers is not None else 0,
-        "follower_tier": follower_tier,
-        "engagement_rate": engagement_rate,
-        "reported_engagement_rate": reported_er,
-        "average_likes": avg_likes,
-        "average_comments": avg_comments,
-        "average_views": avg_views,
-        "audience_age": audience_age,
-        "audience_gender_distribution": audience_gender,
-        "audience_interests": audience_interests,
-        "audience_location": audience_location,
-        "audience_location_breakdown": audience_location_breakdown,
-        "previous_brand_collaborations": collaborations,
-        "estimated_collaboration_price": estimated_price,
-        "price_is_estimated": price_is_estimated,
-        "verified": bool(_attr_or_key(creator, "verified", False)),
-        "fake_followers_pct": raw_fake_pct,
-        "evidence_confidence_score": evidence_confidence_score,
-        "data_completeness": data_completeness,
-        "missing_fields": missing_fields,
-        "missing_core_fields": missing_core_fields,
-        "missing_optional_telemetry": missing_optional_telemetry,
-        "anomaly_flags": [],
-        "data_freshness": "Instagram Backend (Simulated)" if str(provenance).upper() == "SIMULATED" else "Instagram Backend",
-        "post_count": post_stats["post_count"],
-        "post_history": post_stats["post_history"],
-        "comment_count": post_stats["comment_count"],
-        "comment_intent_summary": post_stats["comment_intent_summary"],
-        "engagement_metrics_source": er_source,
-        "avatar_url": _attr_or_key(creator, "avatar_url"),
-    }
+    return record
 
 
 def adapt_instagram_creators(
@@ -558,6 +193,8 @@ def adapt_instagram_creators(
             data_provenance=data_provenance,
             engagement_rate_is_decimal=engagement_rate_is_decimal,
         )
+        if record is None:
+            continue
         handle_key = record["instagram_handle"].lower()
         id_key = str(record.get("influencer_id") or "").strip().lower()
         if handle_key in seen_handles or (id_key and f"id::{id_key}" in seen_handles):
@@ -570,7 +207,9 @@ def adapt_instagram_creators(
     return adapted
 
 
-def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
+def adapt_synthetic_influencer(
+    record: Mapping[str, Any], *, catalog_fee_currency: Optional[str] = None,
+) -> Dict[str, Any]:
     """Non-destructively normalizes a synthetic influencer record into the common creator schema."""
     raw_id = _attr_or_key(record, "influencer_id") or _attr_or_key(record, "id")
     raw_handle = _attr_or_key(record, "instagram_handle") or _attr_or_key(record, "handle")
@@ -606,11 +245,11 @@ def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
     avg_likes = _safe_non_neg_int(_attr_or_key(record, "average_likes"))
     avg_comments = _safe_non_neg_int(_attr_or_key(record, "average_comments"))
     avg_views = _safe_non_neg_int(_attr_or_key(record, "average_views"))
-    engagement_rate = _safe_non_neg_float(_attr_or_key(record, "engagement_rate"))
-    reported_er = _safe_non_neg_float(_attr_or_key(record, "reported_engagement_rate"))
+    engagement_rate = nonnegative_number(_attr_or_key(record, "engagement_rate"))
+    reported_er = nonnegative_number(_attr_or_key(record, "reported_engagement_rate"))
 
-    audience_age = _normalize_distribution(_attr_or_key(record, "audience_age"))
-    audience_gender = _normalize_distribution(
+    audience_age = valid_distribution(_attr_or_key(record, "audience_age"))
+    audience_gender = valid_distribution(
         _attr_or_key(record, "audience_gender_distribution")
     )
     audience_location, audience_location_breakdown = _normalize_location(
@@ -619,22 +258,11 @@ def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
     collaborations = _normalize_string_list(
         _attr_or_key(record, "previous_brand_collaborations")
     )
-    audience_interests = [
-        norm
-        for item in _normalize_string_list(_attr_or_key(record, "audience_interests"))
-        for norm in (normalize_interest_tag(item),)
-        if norm
-    ]
-    bio_keywords = _normalize_string_list(_attr_or_key(record, "bio_keywords")) or _tokenize_keywords(
-        bio, limit=12
-    )
-    content_topics = _normalize_string_list(_attr_or_key(record, "content_topics")) or _tokenize_keywords(
-        niche,
-        canonical_niche,
-        " ".join(audience_interests),
-        bio,
-        limit=16,
-    )
+    # Retain the curated lexical/semantic corpus. Evidence eligibility is
+    # enforced separately by the feature metadata consumed by the matcher.
+    audience_interests = string_items(_attr_or_key(record, "audience_interests"))
+    bio_keywords = string_items(_attr_or_key(record, "bio_keywords"))
+    content_topics = string_items(_attr_or_key(record, "content_topics"))
 
     content_text = str(_attr_or_key(record, "content_text") or "").strip()
     if not content_text:
@@ -645,38 +273,41 @@ def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
             parts.append(f"Brand collaborations: {', '.join(collaborations)}.")
         content_text = " ".join(parts).strip()
 
-    raw_price = _safe_non_neg_float(_attr_or_key(record, "estimated_collaboration_price"))
-    estimated_price = int(round(raw_price)) if raw_price is not None and raw_price > 0 else None
-    price_is_estimated = (
-        True
-        if estimated_price is None
-        else bool(_attr_or_key(record, "price_is_estimated", False))
-    )
-    raw_fake_pct = _safe_non_neg_float(_attr_or_key(record, "fake_followers_pct"))
+    estimated_price = nonnegative_number(_attr_or_key(record, "estimated_collaboration_price"))
+    price_is_estimated = estimated_price is not None
+    raw_fake_pct = nonnegative_number(_attr_or_key(record, "fake_followers_pct"))
+    if raw_fake_pct is not None and raw_fake_pct > 100:
+        raw_fake_pct = None
 
     missing_fields = [
         str(f).strip()
         for f in (_attr_or_key(record, "missing_fields") or [])
         if str(f).strip()
     ]
+    available_values = {
+        "followers": followers, "engagement_rate": engagement_rate,
+        "average_likes": avg_likes, "average_comments": avg_comments, "average_views": avg_views,
+        "audience_age": audience_age, "audience_gender_distribution": audience_gender,
+        "audience_interests": audience_interests, "audience_location": audience_location,
+        "fake_followers_pct": raw_fake_pct, "recommended_fee": estimated_price,
+    }
+    missing_fields = sorted(set(missing_fields) | {key for key, value in available_values.items()
+                                                  if value is None or value == []})
     missing_core_fields, missing_optional_telemetry = split_missing_fields(missing_fields)
 
-    raw_conf = _safe_non_neg_float(_attr_or_key(record, "evidence_confidence_score"))
-    evidence_confidence_score = round(raw_conf, 1) if raw_conf is not None else 70.0
-    data_completeness = str(_attr_or_key(record, "data_completeness") or "medium").strip() or "medium"
+    raw_conf = nonnegative_number(_attr_or_key(record, "evidence_confidence_score"))
+    evidence_confidence_score = round(raw_conf, 1) if raw_conf is not None and raw_conf <= 100 else None
+    data_completeness = str(_attr_or_key(record, "data_completeness") or "unknown").strip() or "unknown"
 
     raw_post_history = _attr_or_key(record, "post_history")
     post_history = list(raw_post_history) if isinstance(raw_post_history, (list, tuple)) else []
     raw_post_count = _safe_non_neg_int(_attr_or_key(record, "post_count"))
     post_count = raw_post_count if raw_post_count is not None else len(post_history)
     raw_comment_count = _safe_non_neg_int(_attr_or_key(record, "comment_count"))
-    comment_count = raw_comment_count if raw_comment_count is not None else 0
-    raw_intent_summary = _attr_or_key(record, "comment_intent_summary")
-    comment_intent_summary = dict(raw_intent_summary) if isinstance(raw_intent_summary, Mapping) else {}
 
-    data_source_type = str(_attr_or_key(record, "data_source_type") or "SYNTHETIC").strip() or "SYNTHETIC"
-    data_source = str(_attr_or_key(record, "data_source") or "synthetic").strip() or "synthetic"
-    data_freshness = str(_attr_or_key(record, "data_freshness") or "Audited 2026 Q4").strip() or "Audited 2026 Q4"
+    data_source_type = "SYNTHETIC"
+    data_source = "synthetic"
+    data_freshness = str(_attr_or_key(record, "data_freshness") or "Unknown").strip() or "Unknown"
 
     normalized: Dict[str, Any] = {
         "influencer_id": canonical_id,
@@ -696,7 +327,7 @@ def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
         "content_topics": content_topics,
         "content_text": content_text,
         "recent_caption_sample": _attr_or_key(record, "recent_caption_sample"),
-        "followers": followers if followers is not None else 0,
+        "followers": followers,
         "follower_tier": follower_tier,
         "engagement_rate": engagement_rate,
         "reported_engagement_rate": reported_er,
@@ -711,7 +342,15 @@ def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
         "previous_brand_collaborations": collaborations,
         "estimated_collaboration_price": estimated_price,
         "price_is_estimated": price_is_estimated,
-        "verified": bool(_attr_or_key(record, "verified", False)),
+        "quoted_fee_status": "estimated" if price_is_estimated else "missing",
+        "fee_currency": _attr_or_key(record, "fee_currency") or _attr_or_key(record, "currency") or catalog_fee_currency,
+        "engagement_rate_unit": "percent",
+        "feature_fields": {
+            key: {"available": value is not None and value != [], "status": "seeded",
+                  "source": "synthetic_dataset", "observed": False}
+            for key, value in available_values.items()
+        },
+        "verified": None,
         "fake_followers_pct": raw_fake_pct,
         "evidence_confidence_score": evidence_confidence_score,
         "data_completeness": data_completeness,
@@ -722,8 +361,9 @@ def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
         "data_freshness": data_freshness,
         "post_count": post_count,
         "post_history": post_history,
-        "comment_count": comment_count,
-        "comment_intent_summary": comment_intent_summary,
+        "comment_count": raw_comment_count,
+        "comment_count_source": "synthetic_dataset" if raw_comment_count is not None else "missing",
+        "comment_intent_summary": {},
         "engagement_metrics_source": str(
             _attr_or_key(record, "engagement_metrics_source")
             or ("reported_profile" if engagement_rate is not None else "unavailable")
@@ -738,7 +378,7 @@ def adapt_synthetic_influencer(record: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def adapt_synthetic_influencers(
-    records: Sequence[Mapping[str, Any]],
+    records: Sequence[Mapping[str, Any]], *, catalog_fee_currency: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Normalizes synthetic influencer dicts into DealSense AI's common schema without mutating inputs."""
     adapted: List[Dict[str, Any]] = []
@@ -748,7 +388,7 @@ def adapt_synthetic_influencers(
     for rec in records:
         if not isinstance(rec, Mapping):
             continue
-        norm = adapt_synthetic_influencer(rec)
+        norm = adapt_synthetic_influencer(rec, catalog_fee_currency=catalog_fee_currency)
         handle_key = str(norm.get("instagram_handle") or "").strip().lower()
         id_key = str(norm.get("influencer_id") or "").strip().lower()
         if (handle_key and handle_key in seen_handles) or (id_key and id_key in seen_ids):
@@ -791,6 +431,11 @@ def build_combined_creator_pool(
             rec = dict(item)
         else:
             rec = adapt_instagram_creator(item)
+        if not rec or rec.get("is_active") is not True or rec.get("eligible") is not True:
+            continue
+        creator_id = stable_creator_id(rec.get("sim_creator_id"))
+        if creator_id is None or rec.get("influencer_id") != f"ig_sim_{creator_id}":
+            continue
         handle_key = str(rec.get("instagram_handle") or "").strip().lower()
         id_key = str(rec.get("influencer_id") or "").strip().lower()
         if (handle_key and handle_key in seen_handles) or (id_key and id_key in seen_ids):

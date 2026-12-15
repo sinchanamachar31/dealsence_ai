@@ -961,20 +961,10 @@ def _compute_estimated_campaign_roi(
         explicit_cost = c_val
         cost_source = "caller_provided" if c_val > 0 else "caller_provided_zero"
     else:
-        profile_price = _safe_non_neg_number(influencer.get("estimated_collaboration_price"))
-        if profile_price is not None and profile_price > 0:
-            explicit_cost = profile_price
-            cost_source = (
-                "creator_estimated_rate"
-                if influencer.get("price_is_estimated")
-                else "creator_rate_card"
-            )
-        else:
-            raw_rate, _rate_basis = estimate_collaboration_rate(influencer)
-            est_rate = _safe_non_neg_number(raw_rate)
-            if est_rate is not None and est_rate > 0:
-                explicit_cost = est_rate
-                cost_source = "tier_rate_heuristic"
+        rate, rate_basis = estimate_collaboration_rate(influencer)
+        if rate is not None:
+            explicit_cost = rate
+            cost_source = "creator_quote" if rate_basis == "Quoted rate" else "creator_estimated_rate"
 
     aov = roi_assumptions.get("average_order_value")
     ctr = float(roi_assumptions["ctr"])

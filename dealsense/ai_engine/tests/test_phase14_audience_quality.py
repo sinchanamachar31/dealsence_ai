@@ -95,7 +95,8 @@ class TestPhase14AudienceQuality(unittest.TestCase):
         self.assertEqual(res_empty["signal_breakdown"]["audience_age"]["status"], "unknown")
         self.assertEqual(res_empty["signal_breakdown"]["audience_gender"]["status"], "unknown")
         self.assertEqual(res_empty["signal_breakdown"]["audience_location"]["status"], "unknown")
-        self.assertEqual(res_empty["complementary_context"]["anomaly_status"], "Normal Pattern")
+        self.assertIsNone(res_empty["complementary_context"]["anomaly_status"])
+        self.assertIsNone(res_empty["complementary_context"]["anomaly_risk_score"])
 
         # Negative & non-finite inputs sanitized safely to unknown
         bad_profile = {
@@ -124,10 +125,8 @@ class TestPhase14AudienceQuality(unittest.TestCase):
         self.assertIn("trust_radar", profile)
         self.assertIn("anomaly_analysis", profile)
         self.assertIn("audience_quality_analysis", profile)
-        self.assertEqual(
-            profile["audience_quality_analysis"]["complementary_context"]["anomaly_status"],
-            profile["anomaly_analysis"]["anomaly_status"],
-        )
+        self.assertIsNone(profile["audience_quality_analysis"]["complementary_context"]["anomaly_status"])
+        self.assertEqual(profile["audience_quality_analysis"]["scoring_mode"], "observed_only")
 
     def test_custom_weights_validation(self):
         norm = validate_audience_quality_weights(

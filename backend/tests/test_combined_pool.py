@@ -33,6 +33,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
     def test_adapter_normalizes_both_sources_without_mutating_originals(self) -> None:
         raw_ig = SimpleNamespace(
             id=501,
+            is_active=True,
             handle="sim.creator501",
             display_name="Sim Creator",
             niche="Clean Skincare & Beauty",
@@ -121,6 +122,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
         ig_list = [
             {
                 "id": 1,
+                "is_active": True,
                 "handle": "@shared.handle",
                 "display_name": "Shared Name",
                 "niche": "Clean Skincare & Beauty",
@@ -130,6 +132,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
             },
             {
                 "id": 2,
+                "is_active": True,
                 "handle": "@ig.unique",
                 "display_name": "Riya Sharma",
                 "niche": "Clean Skincare & Beauty",
@@ -199,6 +202,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
                 },
                 "page": 1,
                 "page_size": 20,
+                "matching_mode": "tfidf",
             },
         )
         self.assertEqual(rec_p1.status_code, 200)
@@ -223,6 +227,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
                 },
                 "page": 2,
                 "page_size": 20,
+                "matching_mode": "tfidf",
             },
         )
         self.assertEqual(rec_p2.status_code, 200)
@@ -244,6 +249,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
                 "candidate_source": "instagram_backend",
                 "page": 1,
                 "page_size": 20,
+                "matching_mode": "tfidf",
             },
         )
         self.assertEqual(ig_only.status_code, 200)
@@ -263,6 +269,7 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
                 "candidate_source": "synthetic_dataset",
                 "page": 1,
                 "page_size": 20,
+                "matching_mode": "tfidf",
             },
         )
         self.assertEqual(syn_only.status_code, 200)
@@ -282,15 +289,16 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
                     "product_description": "Vitamin C serum for sensitive skin.",
                 },
                 "niche": "Beauty & Skincare",
-                "search": "meera.glowlab",
+                "search": "kiara.in.daylight",
                 "page": 1,
                 "page_size": 20,
+                "matching_mode": "tfidf",
             },
         )
         self.assertEqual(filtered.status_code, 200)
         f_data = filtered.json()
         self.assertEqual(f_data["total_eligible"], 1)
-        self.assertEqual(f_data["recommendations"][0]["instagram_handle"], "@meera.glowlab")
+        self.assertEqual(f_data["recommendations"][0]["instagram_handle"], "@kiara.in.daylight")
 
         # 5. Trust Radar & Performance Intelligence work on both IG and Synthetic creators
         syn_id = syn_data["recommendations"][0]["influencer_id"]
@@ -298,6 +306,8 @@ class TestCombinedCreatorPoolIntegration(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(tr_syn.status_code, 200)
         self.assertEqual(tr_syn.json()["creator"]["candidate_source"], "synthetic_dataset")
         self.assertIn("trust_radar", tr_syn.json()["profile_analysis"])
+        self.assertIsNone(tr_syn.json()["predicted_performance_score"])
+        self.assertEqual(tr_syn.json()["performance_model_status"], "disabled_legacy_joblib_predictor")
 
         pi_comb = await self.client.post(
             "/api/instagram/performance-intelligence",

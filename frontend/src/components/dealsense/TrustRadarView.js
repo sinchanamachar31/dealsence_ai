@@ -191,7 +191,7 @@ function TrustRadarView({
                 <span>Quality / Predicted Score</span>
                 <strong>
                   {profile
-                    ? `${formatScore(profile.influencer_quality_score, 1)} / ${formatScore(analysis?.predicted_performance_score, 1)}`
+                    ? `${formatScore(profile.influencer_quality_score, 1)} / ${analysis?.performance_model_status === 'disabled_legacy_joblib_predictor' ? 'Unavailable' : formatScore(analysis?.predicted_performance_score, 1)}`
                     : 'N/A'}
                 </strong>
                 <small>{profile?.engagement_status || 'From recommendation cache'}</small>

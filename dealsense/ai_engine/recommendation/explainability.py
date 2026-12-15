@@ -26,6 +26,8 @@ def generate_recommendation_explanation(
     tier_compatibility_note: str = "",
     campaign_goal: str = "",
     matched_product_keywords: Optional[List[str]] = None,
+    audience_fit: Optional[Dict[str, Any]] = None,
+    budget_fit: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Constructs explainable AI breakdown (Match Autopsy) for an influencer recommendation.
@@ -69,6 +71,13 @@ def generate_recommendation_explanation(
         ("Budget Compatibility", contrib_bud, budget_score),
         ("Geographic Proximity", contrib_loc, location_score)
     ]
+    if audience_fit is not None:
+        if audience_fit["demographics_and_interests_score"] is None:
+            factors = [factor for factor in factors if factor[0] != "Audience Demographic Fit"]
+        if audience_fit["location_score"] is None:
+            factors = [factor for factor in factors if factor[0] != "Geographic Proximity"]
+    if budget_fit is not None and budget_fit["score"] is None:
+        factors = [factor for factor in factors if factor[0] != "Budget Compatibility"]
     sorted_factors = sorted(factors, key=lambda x: x[1], reverse=True)
 
     primary_drivers = [
@@ -213,9 +222,11 @@ def compare_two_influencers(
     elif component_deltas["engagement_diff"] < -5.0:
         key_reasons.append(f"{inf_b['instagram_handle']} demonstrates better engagement quality (+{abs(component_deltas['engagement_diff'])})")
 
-    if component_deltas["budget_diff"] > 5.0:
-        key_reasons.append(f"{inf_a['instagram_handle']} offers significantly better budget ROI (+{component_deltas['budget_diff']})")
-    elif component_deltas["budget_diff"] < -5.0:
+    comparable_prices = all((record.get("budget_fit") or {}).get("score") is not None
+                            for record in (eval_a, eval_b))
+    if comparable_prices and component_deltas["budget_diff"] > 5.0:
+        key_reasons.append(f"{inf_a['instagram_handle']} offers stronger budget fit (+{component_deltas['budget_diff']})")
+    elif comparable_prices and component_deltas["budget_diff"] < -5.0:
         key_reasons.append(f"{inf_b['instagram_handle']} is more affordable for the campaign budget (+{abs(component_deltas['budget_diff'])})")
 
     if component_deltas["audience_diff"] > 5.0:
@@ -237,9 +248,9 @@ def compare_two_influencers(
     elif conf_b - conf_a >= 10.0:
         key_reasons.append(f"{inf_b['instagram_handle']} carries higher evidence confidence ({conf_b:.1f} vs {conf_a:.1f})")
 
-    if eval_a.get("price_is_estimated") != eval_b.get("price_is_estimated"):
-        verified_handle = inf_b["instagram_handle"] if eval_a.get("price_is_estimated") else inf_a["instagram_handle"]
-        key_reasons.append(f"{verified_handle} has a verified historical rate card whereas the counterpart relies on an estimated price")
+    for influencer, result in ((inf_a, eval_a), (inf_b, eval_b)):
+        if (result.get("budget_fit") or {}).get("basis") == "quoted":
+            key_reasons.append(f"{influencer['instagram_handle']} supplied a quote")
 
     return {
         "influencer_a": {
